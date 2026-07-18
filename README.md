@@ -120,3 +120,42 @@ python -m compileall .
 ## Project layout
 
 `app.py` owns Flask routes and orchestration. `decoder.py` owns VIN validation and NHTSA vPIC integration. `marketcheck.py` owns all MarketCheck request and normalization behavior. `database.py` owns parameterized SQLite operations. `models.py` defines the decoded vehicle contract. The template and static assets provide the framework-free responsive interface.
+
+## Phase 3 features
+
+Phase 3 adds expanded normalized vPIC specifications, saved decode history at /history, vehicle detail pages at /vehicles/<id>, SQL search/filter/pagination, NHTSA safety recalls, safe MarketCheck image URLs, and JSON/CSV downloads.
+
+Recall lookup uses NHTSA's official year/make/model endpoint for individual user-initiated requests. These are model-level results, not confirmation that a recall applies to the exact VIN. Verify applicability and safety decisions with the manufacturer or official NHTSA resources. The app never performs bulk recall crawling. Service errors preserve saved recalls; confirmed no-results responses clear stale recalls. Refresh with POST /api/vehicles/<id>/recalls/refresh without decoding again.
+
+Specifications are grouped into Identity, Body, Powertrain, Electric, Manufacturing, and Other; empty groups are omitted. Startup migrations use schema_migrations and PRAGMA table_info, add absent columns only, preserve existing Phase 1/2 data, and are idempotent.
+
+API additions include GET /api/vehicles, GET /api/vehicles/<id>, and JSON or CSV at /api/vehicles/<id>/export.json and export.csv. CSV rows use vehicle, specification, listing, and recall record types and neutralize formula-leading untrusted text. Raw provider JSON and API keys are excluded.
+
+Images are never downloaded, proxied, or stored as binary data. Only the primary safe HTTP(S) URL is persisted; up to five normalized URLs may be returned from live MarketCheck data. Missing images use a neutral placeholder.
+
+If recalls are unavailable, verify connectivity and NHTSA service status, then retry from the detail page. VIN decoding and market data remain available. Keep .env private; VIN history is sensitive and should be protected by host-level access controls because this standalone phase intentionally has no authentication.
+
+## Phase 4 versioned vehicle intelligence API
+
+Phase 4 exposes a reusable REST service under /api/v1 while preserving every Phase 1-3 browser and legacy API route. app.py remains the development entry point and application factory; api_v1.py contains versioned HTTP handling, services.py owns framework-independent orchestration and freshness rules, providers.py adapts MarketCheck behind a provider registry, jobs.py processes durable refresh work, database.py owns SQLite migrations/state, errors.py owns stable envelopes, and openapi.py builds the OpenAPI document.
+
+Interactive documentation is available at /api/docs and OpenAPI 3.0 JSON at /api/v1/openapi.json. Every versioned response contains ok, request_id, data/meta or a structured error. A safe printable X-Request-ID up to 128 characters is preserved; otherwise a UUID is generated and returned in the X-Request-ID response header.
+
+Cache defaults are 3650 days for VIN data, 240 minutes for market listings, and 24 hours for recalls. Freshness calculation is UTC-aware, tolerates legacy malformed timestamps, and never triggers provider calls. MARKET_PROVIDER supports marketcheck and none.
+
+Refresh jobs are stored in SQLite migration version 2. The refresh_jobs table supports idempotent enqueueing, transactional claiming, attempt counts, lock tokens, retry timing, stale-lock recovery, safe result summaries, and market_refresh or recall_refresh types. POST /api/v1/jobs/process manually processes up to 50 queued jobs. This endpoint and the SQLite processor are temporary Phase 4 infrastructure: production deployment must add authentication and replace manual processing with a secured worker. SQLite is not a full distributed job queue.
+
+Examples:
+
+    curl http://127.0.0.1:5000/api/v1
+    curl http://127.0.0.1:5000/api/v1/health
+    curl http://127.0.0.1:5000/api/v1/readiness
+    curl -X POST http://127.0.0.1:5000/api/v1/decode -H 'Content-Type: application/json' -d '{"vin":"1HGCM82633A004352","options":{"enqueue_refresh":true}}'
+    curl http://127.0.0.1:5000/api/v1/vehicles
+    curl http://127.0.0.1:5000/api/v1/vins/1HGCM82633A004352
+    curl -X POST http://127.0.0.1:5000/api/v1/vehicles/1/refresh -H 'Content-Type: application/json' -d '{"market":true,"recalls":true,"mode":"enqueue"}'
+    curl http://127.0.0.1:5000/api/v1/jobs/1
+    curl -X POST http://127.0.0.1:5000/api/v1/jobs/process -H 'Content-Type: application/json' -d '{"limit":10}'
+    curl -X POST http://127.0.0.1:5000/api/v1/integrations/ims-next/enrich -H 'Content-Type: application/json' -d '{"vin":"1HGCM82633A004352","stock_number":"A10234","asking_price":12995,"options":{"enqueue_refresh":true}}'
+
+The IMS Next endpoint is an integration boundary only. It does not access IMS Next or persist customer data. Correlation metadata is echoed only in the response. Market comparisons are not appraisals or guaranteed values. MarketCheck availability depends on the configured plan, and NHTSA recall matches may be model-level rather than VIN-confirmed. Authentication is intentionally not included until a future phase.

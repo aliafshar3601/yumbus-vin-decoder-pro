@@ -27,3 +27,13 @@ def test_style_fallbacks():
 def test_malformed_payload():
     with pytest.raises(DecodeError):
         extract_vehicle_data({"Results": []})
+
+from decoder import safe_int,safe_float,group_specifications
+@pytest.mark.parametrize("value,expected",[("4",4),(4.0,4),("4.5",None),("",None),("Not Applicable",None),(True,None)])
+def test_safe_integer(value,expected):assert safe_int(value)==expected
+@pytest.mark.parametrize("value,expected",[("3.5",3.5),("",None),("Not Applicable",None),("bad",None),(True,None)])
+def test_safe_float(value,expected):assert safe_float(value)==expected
+def test_expanded_extraction_and_groups():
+    v=extract_vehicle_data({"Results":[{"VIN":"X","ModelYear":"2020","Make":"Honda","Model":"Accord","Manufacturer":"Honda Motor","Doors":"4","EngineHP":"252.5","FuelTypePrimary":"Gasoline","PlantCountry":"USA"}]})
+    assert v.doors==4 and v.engine_hp==252.5 and v.manufacturer=="Honda Motor"
+    groups=group_specifications(v);assert "powertrain" in groups and "electric" not in groups

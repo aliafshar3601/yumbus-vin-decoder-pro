@@ -90,3 +90,11 @@ def test_invalid_json():
 def test_unexpected_response():
     result, _ = run_search({"unexpected":[]})
     assert result.status == "service_error"
+
+def test_image_extraction_nested_and_deduped():
+    item=raw();item["media"]={"photos":[{"url":"https://img.example/a.jpg"},"https://img.example/a.jpg","javascript:bad"]};item["thumbnail"]="https://img.example/b.jpg"
+    result,_=run_search({"listings":[item]});assert result.listings[0]["image_urls"]==["https://img.example/a.jpg","https://img.example/b.jpg"]
+def test_images_capped_and_optional():
+    item=raw();item["photos"]=[f"https://img.example/{i}.jpg" for i in range(8)]
+    result,_=run_search({"listings":[item]});assert len(result.listings[0]["image_urls"])==5
+    plain,_=run_search({"listings":[raw()]});assert plain.listings[0]["image_url"] is None

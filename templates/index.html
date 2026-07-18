@@ -15,6 +15,7 @@
         <p class="subtitle">Accurate vehicle intelligence, powered by official NHTSA data.</p></div>
     </header>
 
+    <nav class="top-nav"><a href="/history">View Decode History</a></nav>
     <section class="decoder-panel" aria-labelledby="decoder-title">
       <div class="panel-heading"><div><p class="eyebrow">VEHICLE LOOKUP</p><h2 id="decoder-title">Decode a VIN</h2></div>
         <span class="source-badge">NHTSA vPIC</span></div>
@@ -42,6 +43,8 @@
         <article class="vehicle-card"><span>Body Class</span><strong data-field="body_class">—</strong></article>
       </div>
     </section>
+    <section id="specifications" class="results" hidden><div class="result-heading"><h2>Expanded specifications</h2></div><div id="spec-grid" class="spec-grid"></div></section>
+    <section id="recall-results" class="recall-results" hidden><div class="market-heading"><h2>Safety recalls <span id="recall-badge" class="status-badge">0</span></h2></div><p id="recall-state"></p><div id="recall-grid"></div></section>
     <section id="market-results" class="market-results" aria-labelledby="market-title" hidden>
       <div class="market-heading">
         <div><p class="eyebrow">CURRENT INVENTORY</p><h2 id="market-title">Top 5 Similar Vehicles for Sale</h2></div>
@@ -51,7 +54,7 @@
       <p id="market-state" class="market-state" role="status" aria-live="polite"></p>
       <div id="market-grid" class="market-grid"></div>
     </section>
-    <footer>Yumbus Auto Platform <span>•</span> Phase 2 VIN &amp; Market Intelligence</footer>
+    <footer>Yumbus Auto Platform <span>•</span> Phase 3 Vehicle Intelligence</footer>
   </main>
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </body>

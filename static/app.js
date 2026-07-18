@@ -45,7 +45,7 @@ function listingCard(listing) {
   addMeta(metadata, "Location", [listing.city, listing.state].filter(Boolean).join(", "));
   addMeta(metadata, "Distance", Number.isFinite(Number(listing.distance)) ? `${Number(listing.distance).toLocaleString("en-US", { maximumFractionDigits:1 })} miles away` : null);
   addMeta(metadata, "Source", listing.source);
-  card.append(title, price, metadata);
+  const imageUrl=validUrl(listing.image_url); if(imageUrl){const img=document.createElement("img");img.loading="lazy";img.src=imageUrl;img.alt="";img.addEventListener("error",()=>img.remove());card.append(img)}else{const placeholder=document.createElement("div");placeholder.className="image-placeholder";placeholder.textContent="No image available";card.append(placeholder)} card.append(title, price, metadata);
   const href = validUrl(listing.link);
   if (href) { const link = document.createElement("a"); link.className = "listing-link"; link.textContent = "View Listing"; link.href = href; link.target = "_blank"; link.rel = "noopener noreferrer"; card.append(link); }
   return card;
@@ -76,9 +76,14 @@ form.addEventListener("submit", async (event) => {
     const response = await fetch("/api/decode", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ vin:vinInput.value }) });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "The VIN could not be decoded.");
-    displayVehicle(data.vehicle || data); displayMarket(data.market || { status:"not_configured", listings:[] }, data.vehicle || data);
+    displayVehicle(data.vehicle || data); displaySpecifications(data.vehicle && data.vehicle.specifications); displayRecalls(data.recalls || {status:"service_error",items:[]}); displayMarket(data.market || { status:"not_configured", listings:[] }, data.vehicle || data);
     showMessage("Vehicle decoded and saved successfully.", "success");
     results.scrollIntoView({ behavior:"smooth", block:"nearest" });
   } catch (error) { showMessage(error instanceof TypeError ? "Network error. Check your connection and try again." : error.message, "error"); }
   finally { setLoading(false); }
 });
+
+const specSection=document.querySelector("#specifications"),specGrid=document.querySelector("#spec-grid");
+const recallSection=document.querySelector("#recall-results"),recallGrid=document.querySelector("#recall-grid"),recallState=document.querySelector("#recall-state"),recallBadge=document.querySelector("#recall-badge");
+function displaySpecifications(specs){specGrid.replaceChildren();Object.entries(specs||{}).forEach(([group,values])=>{const card=document.createElement("article");card.className="spec-group";const h=document.createElement("h3");h.textContent=group.replaceAll("_"," ");card.append(h);Object.entries(values).forEach(([k,v])=>addMeta(card,k.replaceAll("_"," "),v));specGrid.append(card)});specSection.hidden=!specGrid.children.length}
+function displayRecalls(data){recallGrid.replaceChildren();recallSection.hidden=false;const items=Array.isArray(data&&data.items)?data.items:[];recallBadge.textContent=String(items.length);recallState.textContent=data&&data.status==="service_error"?"Recall information is temporarily unavailable.":data&&data.status==="no_results"?"No safety recalls were found for this lookup.":items.length?"Safety recalls found":"No stored recall information.";if(data&&data.lookup_type==="year_make_model"&&items.length){const warning=document.createElement("p");warning.className="warning-banner";warning.textContent="These recalls match the decoded year, make, and model. Confirm VIN-specific applicability with the manufacturer or NHTSA.";recallGrid.append(warning)}items.forEach(x=>{const card=document.createElement("article");card.className="recall-card";if(x.park_it||x.park_outside){const flag=document.createElement("strong");flag.className="danger-banner";flag.textContent=x.park_it?"Park It / Do Not Drive":"Park Outside";card.append(flag)}const h=document.createElement("h3");h.textContent=[x.campaign_number,x.component].filter(Boolean).join(" · ")||"Safety recall";const p=document.createElement("p");p.textContent=x.summary||"Summary unavailable.";card.append(h,p);addMeta(card,"Consequence",x.consequence);addMeta(card,"Remedy",x.remedy);recallGrid.append(card)})}

@@ -37,3 +37,15 @@ def test_replace_and_retrieve_market_listings(tmp_path):
     replace_market_listings(path, vehicle_id, [{"title":"Affordable", "price":8000, "mileage":60000, "vin":"B", "source":"MarketCheck"}])
     saved = get_market_listings(path, vehicle_id)
     assert len(saved) == 1 and saved[0]["vin"] == "B" and "raw_json" not in saved[0]
+
+def test_phase2_migration_is_idempotent_and_preserves_data(tmp_path):
+    path=str(tmp_path/"old.db")
+    with sqlite3.connect(path) as c:
+        c.execute("CREATE TABLE vehicle_vin_decodes(id INTEGER PRIMARY KEY AUTOINCREMENT,vin TEXT NOT NULL UNIQUE,year TEXT,make TEXT,model TEXT,style TEXT,body_class TEXT,trim TEXT,series TEXT,raw_json TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL)")
+        c.execute("CREATE TABLE vehicle_market_listings(id INTEGER PRIMARY KEY AUTOINCREMENT,decoded_vehicle_id INTEGER NOT NULL,listing_vin TEXT,title TEXT,year INTEGER,make TEXT,model TEXT,trim TEXT,price REAL,mileage INTEGER,dealer_name TEXT,city TEXT,state TEXT,distance REAL,listing_url TEXT,source TEXT NOT NULL,raw_json TEXT,fetched_at TEXT NOT NULL)")
+        c.execute("INSERT INTO vehicle_vin_decodes(vin,raw_json,created_at,updated_at) VALUES('OLD','{}','x','x')")
+    init_db(path);init_db(path)
+    with sqlite3.connect(path) as c:
+        vehicle_columns={x[1] for x in c.execute("PRAGMA table_info(vehicle_vin_decodes)")};market_columns={x[1] for x in c.execute("PRAGMA table_info(vehicle_market_listings)")};tables={x[0] for x in c.execute("SELECT name FROM sqlite_master WHERE type='table'")};count=c.execute("SELECT COUNT(*) FROM vehicle_vin_decodes").fetchone()[0];migrations=c.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0]
+    assert count==1 and migrations==2 and {"manufacturer","engine_hp","nhtsa_error_text"}<=vehicle_columns
+    assert "image_url" in market_columns and "vehicle_recalls" in tables

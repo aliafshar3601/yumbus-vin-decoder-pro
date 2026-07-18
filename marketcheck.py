@@ -47,6 +47,19 @@ def _safe_url(value: Any) -> str | None:
 def _dict(value: Any) -> dict:
     return value if isinstance(value, dict) else {}
 
+def _image_urls(raw: dict[str, Any]) -> list[str]:
+    media = _dict(raw.get("media"))
+    candidates = []
+    for value in (media.get("photo_links"), media.get("photos"), raw.get("photo_links"), raw.get("photos"), raw.get("image_url"), raw.get("thumbnail"), raw.get("primary_photo_url")):
+        candidates.extend(value if isinstance(value, list) else [value])
+    urls = []
+    for candidate in candidates:
+        if isinstance(candidate, dict): candidate = candidate.get("url") or candidate.get("href") or candidate.get("link")
+        url = _safe_url(candidate)
+        if url and url not in urls: urls.append(url)
+        if len(urls) == 5: break
+    return urls
+
 def _normalize_listing(raw: Any) -> dict[str, Any] | None:
     if not isinstance(raw, dict):
         return None
@@ -63,6 +76,7 @@ def _normalize_listing(raw: Any) -> dict[str, Any] | None:
     trim = _text(build.get("trim") or raw.get("trim"))
     if not heading:
         heading = " ".join(str(value) for value in (year, make, model, trim) if value) or None
+    images = _image_urls(raw)
     return {
         "title": heading, "price": price,
         "mileage": _number(raw.get("miles", raw.get("mileage")), integer=True),
@@ -73,7 +87,8 @@ def _normalize_listing(raw: Any) -> dict[str, Any] | None:
         "state": _text(dealer.get("state") or location.get("state") or raw.get("state")),
         "distance": _number(raw.get("dist", raw.get("distance"))),
         "link": _safe_url(raw.get("vdp_url") or raw.get("listing_url") or raw.get("url")),
-        "source": "MarketCheck", "_raw": raw,
+        "source": "MarketCheck", "image_url": images[0] if images else None,
+        "image_urls": images, "_raw": raw,
     }
 
 def _dedupe_and_sort(raw_listings: list, limit: int) -> list[dict[str, Any]]:
