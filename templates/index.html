@@ -26,7 +26,7 @@
         <div class="actions"><button id="decode-button" class="primary" type="submit">Decode vehicle</button>
           <button id="clear-button" class="secondary" type="button">Clear</button></div>
       </form>
-      <div id="loading" class="loading" hidden><span class="spinner"></span> Contacting NHTSA vehicle records…</div>
+      <div id="loading" class="loading" hidden><span class="spinner"></span> Decoding VIN and searching current inventory…</div>
       <div id="message" class="message" role="status" aria-live="polite" hidden></div>
     </section>
 
@@ -42,7 +42,16 @@
         <article class="vehicle-card"><span>Body Class</span><strong data-field="body_class">—</strong></article>
       </div>
     </section>
-    <footer>Yumbus Auto Platform <span>•</span> Phase 1 VIN Intelligence</footer>
+    <section id="market-results" class="market-results" aria-labelledby="market-title" hidden>
+      <div class="market-heading">
+        <div><p class="eyebrow">CURRENT INVENTORY</p><h2 id="market-title">Top 5 Similar Vehicles for Sale</h2></div>
+        <span id="market-badge" class="status-badge unavailable">Unavailable</span>
+      </div>
+      <p id="market-summary" class="market-summary"></p>
+      <p id="market-state" class="market-state" role="status" aria-live="polite"></p>
+      <div id="market-grid" class="market-grid"></div>
+    </section>
+    <footer>Yumbus Auto Platform <span>•</span> Phase 2 VIN &amp; Market Intelligence</footer>
   </main>
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </body>

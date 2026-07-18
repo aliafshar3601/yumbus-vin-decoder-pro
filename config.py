@@ -18,3 +18,8 @@ class Config:
     FLASK_PORT = int(os.getenv("FLASK_PORT", "5000"))
     FLASK_DEBUG = _as_bool(os.getenv("FLASK_DEBUG", "False"))
     JSON_SORT_KEYS = False
+    MARKETCHECK_API_KEY = os.getenv("MARKETCHECK_API_KEY", "").strip()
+    DEFAULT_ZIP = os.getenv("DEFAULT_ZIP", "91362").strip()
+    MARKETCHECK_RADIUS = int(os.getenv("MARKETCHECK_RADIUS", "200"))
+    MARKETCHECK_TIMEOUT = float(os.getenv("MARKETCHECK_TIMEOUT", "20"))
+    MARKETCHECK_MAX_RESULTS = min(5, max(1, int(os.getenv("MARKETCHECK_MAX_RESULTS", "5"))))
