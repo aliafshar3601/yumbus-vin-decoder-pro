@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Decode vehicle identification numbers with NHTSA data.">
+  <title>Yumbus VIN Decoder Pro</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div class="brand-mark" aria-hidden="true">Y</div>
+      <div><p class="eyebrow">YUMBUS AUTO PLATFORM</p><h1>VIN Decoder <span>Pro</span></h1>
+        <p class="subtitle">Accurate vehicle intelligence, powered by official NHTSA data.</p></div>
+    </header>
+
+    <section class="decoder-panel" aria-labelledby="decoder-title">
+      <div class="panel-heading"><div><p class="eyebrow">VEHICLE LOOKUP</p><h2 id="decoder-title">Decode a VIN</h2></div>
+        <span class="source-badge">NHTSA vPIC</span></div>
+      <form id="vin-form" novalidate>
+        <label for="vin">Vehicle Identification Number</label>
+        <div class="input-wrap"><input id="vin" name="vin" type="text" maxlength="17"
+          autocomplete="off" spellcheck="false" placeholder="ENTER 17-CHARACTER VIN" aria-describedby="counter">
+          <span id="counter"><strong>0</strong>/17</span></div>
+        <div class="actions"><button id="decode-button" class="primary" type="submit">Decode vehicle</button>
+          <button id="clear-button" class="secondary" type="button">Clear</button></div>
+      </form>
+      <div id="loading" class="loading" hidden><span class="spinner"></span> Contacting NHTSA vehicle records…</div>
+      <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <section id="results" class="results" aria-labelledby="result-title" hidden>
+      <div class="result-heading"><div><p class="eyebrow">DECODE COMPLETE</p><h2 id="result-title">Vehicle summary</h2></div>
+        <span class="success-dot">Verified</span></div>
+      <div class="card-grid">
+        <article class="vehicle-card vin-card"><span>VIN</span><strong data-field="vin">—</strong></article>
+        <article class="vehicle-card"><span>Year</span><strong data-field="year">—</strong></article>
+        <article class="vehicle-card"><span>Make</span><strong data-field="make">—</strong></article>
+        <article class="vehicle-card"><span>Model</span><strong data-field="model">—</strong></article>
+        <article class="vehicle-card"><span>Style</span><strong data-field="style">—</strong></article>
+        <article class="vehicle-card"><span>Body Class</span><strong data-field="body_class">—</strong></article>
+      </div>
+    </section>
+    <footer>Yumbus Auto Platform <span>•</span> Phase 1 VIN Intelligence</footer>
+  </main>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

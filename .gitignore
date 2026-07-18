@@ -1,0 +1,10 @@
+.venv/
+.env
+*.db
+*.db-journal
+__pycache__/
+*.py[cod]
+.pytest_cache/
+logs/
+!logs/.gitkeep
+!data/.gitkeep
