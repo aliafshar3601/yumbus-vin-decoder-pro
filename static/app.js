@@ -17,9 +17,20 @@ function updateInput() { vinInput.value = normalizeVin(vinInput.value); counter.
 function showMessage(text, type) { message.textContent = text; message.className = `message ${type}`; message.hidden = false; }
 function setLoading(active) { loading.hidden = !active; decodeButton.disabled = active; decodeButton.textContent = active ? "Searching…" : "Decode vehicle"; }
 function clearMarket() { marketGrid.replaceChildren(); marketState.textContent = ""; marketSummary.textContent = ""; marketResults.hidden = true; }
+function closeRecalls({ restoreFocus = false } = {}) {
+  recallSection.hidden = true;
+  recallToggle.setAttribute("aria-expanded", "false");
+  if (restoreFocus && !recallToggle.hidden) recallToggle.focus();
+}
+function resetRecalls() {
+  closeRecalls(); recallToggle.hidden = true; recallGrid.replaceChildren();
+  recallState.textContent = ""; recallBadge.textContent = "0"; recallDisclaimer.hidden = true;
+}
 function displayVehicle(vehicle) {
   document.querySelectorAll("[data-field]").forEach((element) => { element.textContent = vehicle?.[element.dataset.field] || "Not available"; });
   results.hidden = false;
+  recallToggle.hidden = false;
+  window.QuickDealUI?.show();
 }
 function validUrl(value) {
   try { const url = new URL(value); return ["http:", "https:"].includes(url.protocol) ? url.href : null; }
@@ -67,9 +78,9 @@ function displayMarket(market, vehicle) {
 }
 
 vinInput.addEventListener("input", updateInput);
-clearButton.addEventListener("click", () => { form.reset(); updateInput(); results.hidden = true; clearMarket(); message.hidden = true; vinInput.focus(); });
+clearButton.addEventListener("click", () => { form.reset(); updateInput(); results.hidden = true; specSection.hidden = true; resetRecalls(); window.QuickDealUI?.hide(); clearMarket(); message.hidden = true; vinInput.focus(); });
 form.addEventListener("submit", async (event) => {
-  event.preventDefault(); updateInput(); message.hidden = true; results.hidden = true; clearMarket();
+  event.preventDefault(); updateInput(); message.hidden = true; results.hidden = true; specSection.hidden = true; resetRecalls(); window.QuickDealUI?.hide(); clearMarket();
   if (vinInput.value.length !== 17) { showMessage("Enter a complete 17-character VIN.", "error"); vinInput.focus(); return; }
   setLoading(true);
   try {
@@ -84,6 +95,27 @@ form.addEventListener("submit", async (event) => {
 });
 
 const specSection=document.querySelector("#specifications"),specGrid=document.querySelector("#spec-grid");
-const recallSection=document.querySelector("#recall-results"),recallGrid=document.querySelector("#recall-grid"),recallState=document.querySelector("#recall-state"),recallBadge=document.querySelector("#recall-badge");
+const recallSection=document.querySelector("#recall-results"),recallGrid=document.querySelector("#recall-grid"),recallState=document.querySelector("#recall-state"),recallBadge=document.querySelector("#recall-badge"),recallToggle=document.querySelector("#recall-toggle"),recallClose=document.querySelector("#recall-close"),recallDisclaimer=document.querySelector("#recall-disclaimer");
 function displaySpecifications(specs){specGrid.replaceChildren();Object.entries(specs||{}).forEach(([group,values])=>{const card=document.createElement("article");card.className="spec-group";const h=document.createElement("h3");h.textContent=group.replaceAll("_"," ");card.append(h);Object.entries(values).forEach(([k,v])=>addMeta(card,k.replaceAll("_"," "),v));specGrid.append(card)});specSection.hidden=!specGrid.children.length}
-function displayRecalls(data){recallGrid.replaceChildren();recallSection.hidden=false;const items=Array.isArray(data&&data.items)?data.items:[];recallBadge.textContent=String(items.length);recallState.textContent=data&&data.status==="service_error"?"Recall information is temporarily unavailable.":data&&data.status==="no_results"?"No safety recalls were found for this lookup.":items.length?"Safety recalls found":"No stored recall information.";if(data&&data.lookup_type==="year_make_model"&&items.length){const warning=document.createElement("p");warning.className="warning-banner";warning.textContent="These recalls match the decoded year, make, and model. Confirm VIN-specific applicability with the manufacturer or NHTSA.";recallGrid.append(warning)}items.forEach(x=>{const card=document.createElement("article");card.className="recall-card";if(x.park_it||x.park_outside){const flag=document.createElement("strong");flag.className="danger-banner";flag.textContent=x.park_it?"Park It / Do Not Drive":"Park Outside";card.append(flag)}const h=document.createElement("h3");h.textContent=[x.campaign_number,x.component].filter(Boolean).join(" · ")||"Safety recall";const p=document.createElement("p");p.textContent=x.summary||"Summary unavailable.";card.append(h,p);addMeta(card,"Consequence",x.consequence);addMeta(card,"Remedy",x.remedy);recallGrid.append(card)})}
+function displayRecalls(data){
+  recallGrid.replaceChildren(); closeRecalls();
+  const items=Array.isArray(data&&data.items)?data.items:[];
+  recallBadge.textContent=String(items.length);
+  recallDisclaimer.hidden=!(data&&data.lookup_type==="year_make_model");
+  if(data&&data.status==="service_error") recallState.textContent="Safety recall data is currently unavailable.";
+  else if(data&&data.status==="no_results") recallState.textContent="No safety recalls were found for this vehicle.";
+  else if(items.length) recallState.textContent=`${items.length} safety ${items.length===1?"recall":"recalls"} found.`;
+  else recallState.textContent="Safety recall data is currently unavailable.";
+  items.forEach(x=>{
+    const card=document.createElement("article");card.className="recall-card";
+    if(x.park_it){const flag=document.createElement("strong");flag.className="danger-banner";flag.textContent="Warning: Park It / Do Not Drive";card.append(flag)}
+    if(x.park_outside){const flag=document.createElement("strong");flag.className="danger-banner";flag.textContent="Warning: Park Outside";card.append(flag)}
+    const h=document.createElement("h3");h.textContent=[x.campaign_number,x.component].filter(Boolean).join(" · ")||"Safety recall";card.append(h);
+    addMeta(card,"NHTSA campaign number",x.campaign_number);addMeta(card,"Component",x.component);addMeta(card,"Summary",x.summary);
+    addMeta(card,"Consequence",x.consequence);addMeta(card,"Remedy",x.remedy);addMeta(card,"Manufacturer",x.manufacturer);
+    addMeta(card,"Report received date",x.report_received_date);addMeta(card,"Source",x.source);
+    recallGrid.append(card);
+  });
+}
+recallToggle.addEventListener("click",()=>{const opening=recallSection.hidden;recallSection.hidden=!opening;recallToggle.setAttribute("aria-expanded",String(opening));if(opening){recallSection.scrollIntoView({behavior:"smooth",block:"nearest"});recallClose.focus()}});
+recallClose.addEventListener("click",()=>closeRecalls({restoreFocus:true}));

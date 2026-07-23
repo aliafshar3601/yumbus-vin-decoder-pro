@@ -42,9 +42,34 @@
         <article class="vehicle-card"><span>Style</span><strong data-field="style">—</strong></article>
         <article class="vehicle-card"><span>Body Class</span><strong data-field="body_class">—</strong></article>
       </div>
+      <div class="summary-actions">
+        <button id="quick-deal-toggle" class="primary" type="button" aria-haspopup="dialog" aria-controls="quick-deal-modal" hidden>Quick Deal</button>
+        <button id="recall-toggle" class="secondary" type="button" aria-expanded="false"
+          aria-controls="recall-results" hidden>Safety Recall Data</button>
+      </div>
     </section>
     <section id="specifications" class="results" hidden><div class="result-heading"><h2>Expanded specifications</h2></div><div id="spec-grid" class="spec-grid"></div></section>
-    <section id="recall-results" class="recall-results" hidden><div class="market-heading"><h2>Safety recalls <span id="recall-badge" class="status-badge">0</span></h2></div><p id="recall-state"></p><div id="recall-grid"></div></section>
+    <section id="recall-results" class="recall-results" aria-labelledby="recall-title" hidden>
+      <div class="market-heading">
+        <div><p class="eyebrow">NHTSA RECALL DATA</p><h2 id="recall-title">Safety recalls <span id="recall-badge" class="status-badge">0</span></h2></div>
+        <button id="recall-close" class="secondary" type="button">Close</button>
+      </div>
+      <p id="recall-state" role="status" aria-live="polite"></p>
+      <div id="recall-grid"></div>
+      <p id="recall-disclaimer" class="warning-banner" hidden>Source: NHTSA. Recall results match the decoded year, make, and model and may not apply to this exact VIN. Confirm applicability with the manufacturer or NHTSA.</p>
+    </section>
+    <div id="quick-deal-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="quick-deal-title" hidden><div class="modal-backdrop" data-deal-close></div><section class="quick-deal-panel" tabindex="-1"><header class="quick-deal-header"><div><p class="eyebrow">PAYMENT ESTIMATOR</p><h2 id="quick-deal-title">Quick Deal</h2><p>Estimate a payment for <strong id="deal-vehicle">this vehicle</strong>.</p></div><button class="icon-button" type="button" aria-label="Close Quick Deal" data-deal-close>&times;</button></header><form id="quick-deal-form" novalidate><div class="quick-deal-layout"><div class="quick-deal-fields">
+      <div class="deal-field"><label for="cash-price">Cash Price *</label><div class="affix"><span>$</span><input id="cash-price" inputmode="decimal" required aria-describedby="cash-price-error"></div><p id="cash-price-error" class="field-error"></p></div>
+      <div class="deal-field"><label for="cash-down">Cash Down Payment</label><div class="affix"><span>$</span><input id="cash-down" inputmode="decimal" value="0.00" aria-describedby="cash-down-error"></div><p id="cash-down-error" class="field-error"></p></div>
+      <div class="deal-field"><label for="trade-in">Trade-In Credit (optional)</label><div class="affix"><span>$</span><input id="trade-in" inputmode="decimal" value="0.00" aria-describedby="trade-in-error"></div><p id="trade-in-error" class="field-error"></p></div>
+      <div class="deal-field"><label for="payoff-balance">Payoff Balance</label><div class="affix"><span>$</span><input id="payoff-balance" inputmode="decimal" value="0.00" aria-describedby="payoff-balance-error"></div><p id="payoff-balance-error" class="field-error"></p></div>
+      <div class="deal-field"><label for="accessories">Accessories (taxable)</label><div class="affix"><span>$</span><input id="accessories" inputmode="decimal" value="0.00" aria-describedby="accessories-error"></div><p id="accessories-error" class="field-error"></p></div>
+      <div class="deal-field"><label for="dmv-fees">DMV Fees</label><div class="affix"><span>$</span><input id="dmv-fees" inputmode="decimal" value="0.00" aria-describedby="dmv-fees-error"></div><p id="dmv-fees-error" class="field-error"></p></div>
+      <div class="deal-field"><label for="loan-term">Loan Term</label><select id="loan-term"><option>24</option><option>36</option><option>48</option><option selected>60</option><option>72</option><option>84</option></select><p id="loan-term-error" class="field-error"></p></div>
+      <div class="deal-field"><label for="interest-rate">Interest Rate (APR)</label><div class="affix suffix"><input id="interest-rate" type="number" min="0" max="29.99" step="0.01" value="7.99" aria-describedby="interest-rate-error"><span>%</span></div><p id="interest-rate-error" class="field-error"></p></div>
+      <div class="deal-field"><label for="sales-tax">Sales Tax (optional)</label><div class="affix suffix"><input id="sales-tax" type="number" min="0" max="100" step="0.01" value="0" aria-describedby="sales-tax-error"><span>%</span></div><p id="sales-tax-error" class="field-error"></p></div>
+      <label class="deal-check"><input id="include-sales-tax" type="checkbox"> Include sales tax in financed amount</label><div class="deal-field full"><label for="loan-amount">Loan Amount</label><div class="affix"><span>$</span><input id="loan-amount" value="0.00" readonly></div></div></div>
+      <aside class="deal-summary" aria-live="polite" aria-atomic="true"><p class="eyebrow">ESTIMATED PAYMENT</p><p class="payment"><strong id="monthly-payment">$0.00</strong> / month</p><dl><div><dt>Vehicle</dt><dd id="summary-vehicle">—</dd></div><div><dt>Cash Price</dt><dd id="summary-price">$0.00</dd></div><div><dt>Down Payment</dt><dd id="summary-down">$0.00</dd></div><div><dt>Trade-In</dt><dd id="summary-trade">$0.00</dd></div><div><dt>Payoff Balance</dt><dd id="summary-payoff">$0.00</dd></div><div><dt>Accessories</dt><dd id="summary-accessories">$0.00</dd></div><div><dt>DMV Fees</dt><dd id="summary-dmv">$0.00</dd></div><div><dt>Sales Tax</dt><dd id="summary-tax">$0.00</dd></div><div><dt>Financed Amount</dt><dd id="summary-financed">$0.00</dd></div><div><dt>APR</dt><dd id="summary-apr">7.99%</dd></div><div><dt>Loan Term</dt><dd id="summary-term">60 months</dd></div><div><dt>Total of Payments</dt><dd id="summary-total">$0.00</dd></div><div><dt>Total Interest Paid</dt><dd id="summary-interest">$0.00</dd></div></dl><p class="estimate-note">Estimate only. Actual financing terms may vary.</p></aside></div><div id="quick-deal-status" role="status" aria-live="polite"></div><div class="quick-deal-actions"><button id="quick-deal-calculate" class="primary" type="submit" disabled>Calculate</button><button id="quick-deal-reset" class="secondary" type="reset">Reset</button><button id="quick-deal-close" class="secondary" type="button" data-deal-close>Close</button></div></form></section></div>
     <section id="market-results" class="market-results" aria-labelledby="market-title" hidden>
       <div class="market-heading">
         <div><p class="eyebrow">CURRENT INVENTORY</p><h2 id="market-title">Top 5 Similar Vehicles for Sale</h2></div>
@@ -56,6 +81,8 @@
     </section>
     <footer>Yumbus Auto Platform <span>•</span> Phase 3 Vehicle Intelligence</footer>
   </main>
+  <link rel="stylesheet" href="{{ url_for('static', filename='quick-deal.css') }}">
+  <script src="{{ url_for('static', filename='quick-deal.js') }}" defer></script>
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </body>
 </html>
