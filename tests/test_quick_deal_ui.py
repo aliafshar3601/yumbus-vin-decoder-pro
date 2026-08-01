@@ -1,34 +1,26 @@
 from pathlib import Path
 import pytest
 from app import create_app
-
 @pytest.fixture
-def client(tmp_path):
- return create_app({"TESTING":True,"DATABASE_PATH":str(tmp_path/"quick-deal.db")}).test_client()
+def client(tmp_path):return create_app({"TESTING":True,"DATABASE_PATH":str(tmp_path/"ui.db")}).test_client()
 ROOT=Path(__file__).resolve().parents[1]
-def src(n):return (ROOT/"static"/n).read_text()
-def test_quick_deal_hidden_before_decode(client):
- h=client.get("/").get_data(as_text=True);assert 'id="quick-deal-toggle"' in h and 'aria-controls="quick-deal-modal" hidden' in h
-def test_modal_opens_closes_and_is_accessible(client):
- h=client.get("/").get_data(as_text=True);j=src("quick-deal.js");assert 'role="dialog"' in h and 'aria-modal="true"' in h;assert 'toggle.addEventListener("click",open)' in j and 'data-deal-close' in h and 'e.key==="Escape"' in j
-def test_payment_formulas_tax_and_trade_in():
- j=src("quick-deal.js");assert 'financedAmount/v.term' in j and 'financedAmount*r*p/(p-1)' in j;assert 'v.cashPrice-v.cashDown-v.tradeIn' in j and 'v.includeSalesTax?(v.cashPrice+v.accessories)*v.salesTax/100:0' in j
-def test_validation_reset_and_auto_update():
- j=src("quick-deal.js");assert 'Down payment cannot exceed cash price.' in j and 'Trade-in credit cannot exceed cash price.' in j and 'APR must be between 0.00% and 29.99%.' in j;assert 'button.disabled=!valid' in j and 'form.addEventListener("input",render)' in j and 'form.addEventListener("reset"' in j
-def test_visibility_close_and_existing_decode_compatibility():
- a=src("app.js");assert 'window.QuickDealUI?.show()' in a and 'window.QuickDealUI?.hide()' in a and 'fetch("/api/decode"' in a
-def test_responsive_layout():
- c=src("quick-deal.css");assert '@media(max-width:760px)' in c and '.quick-deal-layout,.quick-deal-fields{grid-template-columns:1fr}' in c
-
-def test_payoff_accessories_and_dmv_are_financed_and_accessories_are_taxable(client):
- h=client.get("/").get_data(as_text=True);j=src("quick-deal.js")
- assert all(f'id="{x}"' in h for x in ("payoff-balance","accessories","dmv-fees"))
- assert 'baseLoanAmount+v.payoffBalance+v.accessories+v.dmvFees+tax' in j
- assert '(v.cashPrice+v.accessories)*v.salesTax/100' in j
- assert '["payoffBalance","accessories","dmvFees"]' in j
-
-def test_new_amounts_reset_format_and_appear_in_summary(client):
- h=client.get("/").get_data(as_text=True);j=src("quick-deal.js")
- assert all(f'id="summary-{x}"' in h for x in ("payoff","accessories","dmv"))
- assert 'f.payoffBalance.value="0.00"' in j and 'f.accessories.value="0.00"' in j and 'f.dmvFees.value="0.00"' in j
- assert '[f.cashPrice,f.cashDown,f.tradeIn,f.payoffBalance,f.accessories,f.dmvFees]' in j
+def src(name):return (ROOT/"static"/name).read_text()
+def test_quick_deal_hidden_before_decode_and_shown_after():
+ html=(ROOT/"templates/index.html").read_text();app=src("app.js");js=src("quick-deal.js");assert 'aria-controls="quick-deal-modal" hidden' in html;assert "QuickDealUI?.setVehicle(vehicle)" in app and "toggle.hidden=!currentVehicle" in js
+def test_customer_button_and_existing_modal_are_connected_once(client):
+ html=client.get("/").get_data(as_text=True);js=src("quick-deal.js");assert 'id="quick-deal-customer"' in html and 'aria-controls="customer-modal"' in html and 'aria-expanded="false"' in html;assert js.count('customerButton.addEventListener("click",openCustomer)')==1 and "function openCustomer()" in js and "customerModal.hidden=false" in js
+def test_customer_draft_close_focus_summary_and_keyboard(client):
+ html=client.get("/").get_data(as_text=True);js=src("quick-deal.js");assert "currentCustomer=customerValues()" in js and "renderCustomer()" in js and "customerButton.focus()" in js and 'e.key==="Escape"' in js;assert "No customer selected" in html and "Edit Customer" in html
+def test_customer_fields_are_separate_and_complete(client):
+ html=client.get("/").get_data(as_text=True);main=html.split('id="quick-deal-form"',1)[1].split('</form>',1)[0];form=html.split('id="customer-form"',1)[1].split('</form>',1)[0];assert 'id="customer-first-name"' not in main
+ for field in ("first-name","last-name","company","phone","email","address","address-2","city","state","zip","notes"):assert f'id="customer-{field}"' in form
+def test_new_payment_fields_and_complete_summary(client):
+ html=client.get("/").get_data(as_text=True);js=src("quick-deal.js");assert 'id="trade-in"' in html and 'id="registration-fees"' in html and 'id="sales-tax"' in html and 'id="include-sales-tax"' in html
+ for label in ("Trade-In Credit","Registration Fees","Sales Tax","Amount Financed","Total of Payments","Total Interest Paid"):assert label in html
+ assert "Math.max(v.cashPrice-v.tradeIn,0)" in js and "v.cashPrice-v.cashDown-v.tradeIn+v.registration+tax" in js
+def test_stored_records_button_list_and_details(client):
+ html=client.get("/").get_data(as_text=True);js=src("quick-deal.js");assert "Stored Quick Deals" in html and 'id="stored-deals-modal"' in html and "Loading saved Quick Deals" in js and "View Details" in js;assert '"Trade-In Credit",fmt' in js and '"Registration Fees",fmt' in js
+def test_responsive_wide_layout_without_horizontal_scroll():
+ css=src("quick-deal.css");assert "1320px" in css and "overflow-x:hidden" in css and "repeat(3,minmax(0,1fr))" in css and "@media(max-width:760px)" in css and ".quick-deal-layout,.quick-deal-fields,.customer-fields,.stored-list{grid-template-columns:1fr}" in css
+def test_decode_recall_market_and_safe_rendering_compatibility():
+ app=src("app.js");js=src("quick-deal.js");assert 'fetch("/api/decode"' in app and "displayRecalls" in app and "displayMarket" in app and ".innerHTML" not in js and "document.createElement" in js

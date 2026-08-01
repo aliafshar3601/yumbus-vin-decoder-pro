@@ -1,4 +1,4 @@
-import logging,time,uuid
+import logging,time,uuid,os,secrets
 from pathlib import Path
 from flask import Flask,jsonify,render_template,request,Response,g
 from config import BASE_DIR,Config
@@ -10,6 +10,7 @@ from recalls import lookup_recalls
 from exports import export_document,export_csv
 from errors import ApiError,error_response
 from api_v1 import bp as api_v1_blueprint
+from analytics import record as record_analytics,daily as daily_analytics
 
 SERVICE_NAME="Yumbus VIN Decoder Pro"
 def _database_path(app):
@@ -55,6 +56,10 @@ def create_app(config_overrides=None):
         response.headers["X-Request-ID"]=getattr(g,"request_id","")
         duration=(time.perf_counter()-getattr(g,"request_started",time.perf_counter()))*1000
         app.logger.info("request_id=%s method=%s route=%s status=%s duration_ms=%.2f",getattr(g,"request_id","-"),request.method,request.path,response.status_code,duration)
+        ua=request.headers.get("User-Agent","").lower();track=request.method=="GET" and response.status_code<400 and response.mimetype=="text/html" and not request.path.startswith(("/static/","/api/","/analytics")) and request.path!="/health" and not any(x in ua for x in ("bot","crawler","spider","slurp"))
+        visitor=request.cookies.get("yumbus_visitor_id") or str(uuid.uuid4())
+        if track:record_analytics(app.config["DATABASE_PATH_RESOLVED"],visitor,request.path)
+        if "yumbus_visitor_id" not in request.cookies:response.set_cookie("yumbus_visitor_id",visitor,max_age=31536000,httponly=True,samesite="Lax",secure=request.is_secure)
         return response
 
     @app.errorhandler(ApiError)
@@ -69,6 +74,11 @@ def create_app(config_overrides=None):
     def index():return render_template("index.html")
     @app.get("/health")
     def health():return jsonify(ok=True,service=SERVICE_NAME)
+    @app.get("/analytics")
+    def analytics_dashboard():
+        expected=os.getenv("ANALYTICS_TOKEN","").strip();provided=request.args.get("token","") or request.headers.get("X-Analytics-Token","")
+        if not expected or not secrets.compare_digest(expected,provided):return ("Analytics access denied.",403)
+        return render_template("analytics.html",rows=daily_analytics(app.config["DATABASE_PATH_RESOLVED"],request.args.get("days",30)),token=provided)
     @app.get("/api/docs")
     def docs():
         html='''<!doctype html><html><head><title>Yumbus API Docs</title><link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css"></head><body><div id="swagger-ui"></div><p><a href="/api/v1/openapi.json">OpenAPI JSON</a></p><script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script><script>SwaggerUIBundle({url:"/api/v1/openapi.json",dom_id:"#swagger-ui"});</script></body></html>'''

@@ -8,6 +8,7 @@ from services import (decode_or_get_vehicle,get_vehicle_intelligence,refresh_veh
  build_market_summary,build_recall_summary)
 from jobs import process_refresh_jobs
 from openapi import build_openapi
+from quick_deals import Validation as QuickDealValidation,create as create_quick_deal,listing as list_quick_deals,get as get_quick_deal,save_customer
 
 bp=Blueprint("api_v1",__name__,url_prefix="/api/v1")
 def db():return current_app.config["DATABASE_PATH_RESOLVED"]
@@ -92,5 +93,26 @@ def ims():
     except DecodeError as exc:raise ApiError("provider_service_error",str(exc),502)
     integration={"system":"ims-next","stock_number":data.get("stock_number"),"asking_price":price,"source_record_id":data.get("source_record_id")}
     return success({"integration":integration,"vehicle":intelligence["vehicle"],"market_summary":build_market_summary(intelligence["market"]["listings"],price),"recall_summary":build_recall_summary(intelligence["recalls"]["items"]),"jobs":intelligence["jobs_created"]})
+@bp.post("/quick-deals")
+def quick_deal_create():
+ data=body()
+ try:item,created=create_quick_deal(db(),data.get("vehicle_id"),data.get("prospect"),data.get("deal"),request.headers.get("Idempotency-Key") or data.get("idempotency_key"))
+ except QuickDealValidation as exc:raise ApiError(exc.code,exc.message,exc.status,{"fields":exc.fields})
+ return success(item,status=201 if created else 200)
+@bp.get("/quick-deals")
+def quick_deal_list():
+ try:items,pagination=list_quick_deals(db(),request.args)
+ except QuickDealValidation as exc:raise ApiError(exc.code,exc.message,exc.status,{"fields":exc.fields})
+ return success(items,{"pagination":pagination})
+@bp.get("/quick-deals/<int:deal_id>")
+def quick_deal_detail(deal_id):
+ item=get_quick_deal(db(),deal_id)
+ if not item:raise ApiError("quick_deal_not_found","Quick Deal record not found.",404)
+ return success(item)
+@bp.post("/quick-deals/<int:deal_id>/customer")
+def quick_deal_customer(deal_id):
+ try:item=save_customer(db(),deal_id,body())
+ except QuickDealValidation as exc:raise ApiError(exc.code,exc.message,exc.status,{"fields":exc.fields})
+ return success(item)
 @bp.get("/openapi.json")
 def spec():return jsonify(build_openapi())

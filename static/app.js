@@ -30,7 +30,7 @@ function displayVehicle(vehicle) {
   document.querySelectorAll("[data-field]").forEach((element) => { element.textContent = vehicle?.[element.dataset.field] || "Not available"; });
   results.hidden = false;
   recallToggle.hidden = false;
-  window.QuickDealUI?.show();
+  window.QuickDealUI?.setVehicle(vehicle);
 }
 function validUrl(value) {
   try { const url = new URL(value); return ["http:", "https:"].includes(url.protocol) ? url.href : null; }
@@ -78,9 +78,9 @@ function displayMarket(market, vehicle) {
 }
 
 vinInput.addEventListener("input", updateInput);
-clearButton.addEventListener("click", () => { form.reset(); updateInput(); results.hidden = true; specSection.hidden = true; resetRecalls(); window.QuickDealUI?.hide(); clearMarket(); message.hidden = true; vinInput.focus(); });
+clearButton.addEventListener("click", () => { form.reset(); updateInput(); results.hidden = true; specSection.hidden = true; resetRecalls(); window.QuickDealUI?.clearVehicle(); clearMarket(); message.hidden = true; vinInput.focus(); });
 form.addEventListener("submit", async (event) => {
-  event.preventDefault(); updateInput(); message.hidden = true; results.hidden = true; specSection.hidden = true; resetRecalls(); window.QuickDealUI?.hide(); clearMarket();
+  event.preventDefault(); updateInput(); message.hidden = true; results.hidden = true; specSection.hidden = true; resetRecalls(); window.QuickDealUI?.clearVehicle(); clearMarket();
   if (vinInput.value.length !== 17) { showMessage("Enter a complete 17-character VIN.", "error"); vinInput.focus(); return; }
   setLoading(true);
   try {

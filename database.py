@@ -32,6 +32,18 @@ def init_db(path):
         market={r["name"] for r in c.execute("PRAGMA table_info(vehicle_market_listings)")}
         if "image_url" not in market:c.execute("ALTER TABLE vehicle_market_listings ADD COLUMN image_url TEXT")
         c.execute("INSERT OR IGNORE INTO schema_migrations VALUES(1,?,?)",("Phase 3 vehicle specifications, recalls, and images",datetime.now(UTC).isoformat()))
+        has_v3=c.execute("SELECT 1 FROM schema_migrations WHERE version=3").fetchone()
+        if not has_v3:
+            c.executescript((Path(__file__).resolve().parent/"migrations"/"003_quick_deals.sql").read_text())
+            applied=datetime.now(UTC).isoformat()
+            c.execute("INSERT INTO schema_migrations VALUES(3,?,?)",("Prospects and saved Quick Deals",applied))
+            c.execute("INSERT INTO schema_migrations VALUES(4,?,?)",("Optional vehicle and customer Quick Deals",applied))
+        elif not c.execute("SELECT 1 FROM schema_migrations WHERE version=4").fetchone():
+            c.executescript((Path(__file__).resolve().parent/"migrations"/"004_optional_vehicle_customer.sql").read_text())
+            c.execute("INSERT INTO schema_migrations VALUES(4,?,?)",("Optional vehicle and customer Quick Deals",datetime.now(UTC).isoformat()))
+        if not c.execute("SELECT 1 FROM schema_migrations WHERE version=5").fetchone():
+            c.executescript((Path(__file__).resolve().parent/"migrations"/"005_registration_fees.sql").read_text())
+            c.execute("INSERT INTO schema_migrations VALUES(5,?,?)",("Quick Deal registration fees",datetime.now(UTC).isoformat()))
     init_jobs(path)
 
 def save_vehicle(path,vehicle:Vehicle):

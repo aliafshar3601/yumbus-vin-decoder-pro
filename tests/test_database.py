@@ -47,5 +47,5 @@ def test_phase2_migration_is_idempotent_and_preserves_data(tmp_path):
     init_db(path);init_db(path)
     with sqlite3.connect(path) as c:
         vehicle_columns={x[1] for x in c.execute("PRAGMA table_info(vehicle_vin_decodes)")};market_columns={x[1] for x in c.execute("PRAGMA table_info(vehicle_market_listings)")};tables={x[0] for x in c.execute("SELECT name FROM sqlite_master WHERE type='table'")};count=c.execute("SELECT COUNT(*) FROM vehicle_vin_decodes").fetchone()[0];migrations=c.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0]
-    assert count==1 and migrations==2 and {"manufacturer","engine_hp","nhtsa_error_text"}<=vehicle_columns
+    assert count==1 and migrations==5 and {"manufacturer","engine_hp","nhtsa_error_text"}<=vehicle_columns
     assert "image_url" in market_columns and "vehicle_recalls" in tables
