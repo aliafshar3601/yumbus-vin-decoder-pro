@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Yumbus VIN Decoder Pro</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 400px;
+            padding: 40px;
+        }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo h1 {
+            color: #667eea;
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .logo p {
+            color: #999;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input[type="email"],
+        input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="email"]:focus,
+        input[type="password"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .password-requirements {
+            font-size: 12px;
+            color: #666;
+            margin-top: 8px;
+            line-height: 1.6;
+        }
+
+        .password-requirements ul {
+            margin-left: 20px;
+            margin-top: 5px;
+        }
+
+        .password-requirements li {
+            list-style: none;
+        }
+
+        .password-requirements li:before {
+            content: "✓ ";
+            color: #28a745;
+            font-weight: bold;
+            margin-right: 5px;
+        }
+
+        .password-requirements li.invalid:before {
+            content: "✗ ";
+            color: #dc3545;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .login-link {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .login-link a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .login-link a:hover {
+            text-decoration: underline;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">
+            <h1>🚗 Yumbus</h1>
+            <p>VIN Decoder Pro</p>
+        </div>
+
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+
+        {% if message %}
+        <div class="success">{{ message }}</div>
+        {% endif %}
+
+        <form id="registerForm" method="POST" action="/register">
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input 
+                    type="email" 
+                    id="email" 
+                    name="email" 
+                    required 
+                    placeholder="you@example.com"
+                    autocomplete="email"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input 
+                    type="password" 
+                    id="password" 
+                    name="password" 
+                    required 
+                    placeholder="At least 8 characters"
+                    autocomplete="new-password"
+                >
+                <div class="password-requirements">
+                    <div>Password must contain:</div>
+                    <ul id="requirements">
+                        <li id="req-length" class="invalid">At least 8 characters</li>
+                        <li id="req-upper" class="invalid">At least one uppercase letter</li>
+                        <li id="req-lower" class="invalid">At least one lowercase letter</li>
+                        <li id="req-number" class="invalid">At least one number</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="password_confirm">Confirm Password</label>
+                <input 
+                    type="password" 
+                    id="password_confirm" 
+                    name="password_confirm" 
+                    required 
+                    placeholder="Confirm your password"
+                    autocomplete="new-password"
+                >
+            </div>
+
+            <button type="submit" class="submit-btn" id="submitBtn">Create Account</button>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 10px; color: #666;">Creating your account...</p>
+            </div>
+        </form>
+
+        <div class="login-link">
+            Already have an account? <a href="/login">Log in here</a>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('registerForm');
+        const passwordInput = document.getElementById('password');
+        const passwordConfirmInput = document.getElementById('password_confirm');
+        const submitBtn = document.getElementById('submitBtn');
+        const loading = document.getElementById('loading');
+
+        const requirements = {
+            'req-length': /^.{8,}$/,
+            'req-upper': /[A-Z]/,
+            'req-lower': /[a-z]/,
+            'req-number': /\d/
+        };
+
+        function checkPasswordRequirements() {
+            let allMet = true;
+            const password = passwordInput.value;
+
+            for (const [id, regex] of Object.entries(requirements)) {
+                const element = document.getElementById(id);
+                const met = regex.test(password);
+                if (met) {
+                    element.classList.remove('invalid');
+                } else {
+                    element.classList.add('invalid');
+                    allMet = false;
+                }
+            }
+
+            const passwordMatch = password === passwordConfirmInput.value && password.length > 0;
+            submitBtn.disabled = !allMet || !passwordMatch;
+        }
+
+        passwordInput.addEventListener('input', checkPasswordRequirements);
+        passwordConfirmInput.addEventListener('input', checkPasswordRequirements);
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('email').value.trim();
+            const password = passwordInput.value;
+            const passwordConfirm = passwordConfirmInput.value;
+
+            // Validate
+            if (!email) {
+                alert('Please enter an email address');
+                return;
+            }
+
+            if (password !== passwordConfirm) {
+                alert('Passwords do not match');
+                return;
+            }
+
+            // Check requirements
+            let allMet = true;
+            for (const regex of Object.values(requirements)) {
+                if (!regex.test(password)) {
+                    allMet = false;
+                    break;
+                }
+            }
+
+            if (!allMet) {
+                alert('Password does not meet requirements');
+                return;
+            }
+
+            // Show loading
+            submitBtn.disabled = true;
+            loading.style.display = 'block';
+
+            try {
+                const response = await fetch('/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Show success message
+                    const errorDiv = document.querySelector('.error');
+                    if (errorDiv) errorDiv.remove();
+                    
+                    form.innerHTML = `
+                        <div class="success">
+                            <strong>Account created successfully!</strong><br>
+                            Please check your email at <strong>${email}</strong> to verify your account.<br><br>
+                            A verification link has been sent to you. Click the link in the email to activate your account.
+                        </div>
+                        <div class="login-link">
+                            <a href="/login">Return to login</a>
+                        </div>
+                    `;
+                } else {
+                    alert(data.error || 'Registration failed');
+                    submitBtn.disabled = false;
+                    loading.style.display = 'none';
+                }
+            } catch (err) {
+                alert('An error occurred. Please try again.');
+                submitBtn.disabled = false;
+                loading.style.display = 'none';
+            }
+        });
+
+        // Initial check
+        checkPasswordRequirements();
+    </script>
+</body>
+</html>

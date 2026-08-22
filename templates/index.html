@@ -3,122 +3,696 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Decode vehicle identification numbers with NHTSA data.">
   <title>Yumbus VIN Decoder Pro</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-  <main class="shell">
-    <header class="hero">
-      <div class="brand-mark" aria-hidden="true">Y</div>
-      <div><p class="eyebrow">YUMBUS AUTO PLATFORM</p><h1>VIN Decoder <span>Pro</span></h1>
-        <p class="subtitle">Accurate vehicle intelligence, powered by official NHTSA data.</p></div>
-    </header>
-
-    <nav class="top-nav"><a href="/history">View Decode History</a></nav>
-    <section class="decoder-panel" aria-labelledby="decoder-title">
-      <div class="panel-heading"><div><p class="eyebrow">VEHICLE LOOKUP</p><h2 id="decoder-title">Decode a VIN</h2></div>
-        <span class="source-badge">NHTSA vPIC</span></div>
-      <form id="vin-form" novalidate>
-        <label for="vin">Vehicle Identification Number</label>
-        <div class="input-wrap"><input id="vin" name="vin" type="text" maxlength="17"
-          autocomplete="off" spellcheck="false" placeholder="ENTER 17-CHARACTER VIN" aria-describedby="counter">
-          <span id="counter"><strong>0</strong>/17</span></div>
-        <div class="actions"><button id="decode-button" class="primary" type="submit">Decode vehicle</button>
-          <button id="clear-button" class="secondary" type="button">Clear</button>
-          <button id="quick-deal-toggle" class="secondary" type="button" aria-haspopup="dialog"
-            aria-controls="quick-deal-modal" hidden>Quick Deal</button></div>
-      </form>
-      <div id="loading" class="loading" hidden><span class="spinner"></span> Decoding VIN and searching current inventory…</div>
-      <div id="message" class="message" role="status" aria-live="polite" hidden></div>
-    </section>
-
-    <section id="results" class="results" aria-labelledby="result-title" hidden>
-      <div class="result-heading"><div><p class="eyebrow">DECODE COMPLETE</p><h2 id="result-title">Vehicle summary</h2></div>
-        <span class="success-dot">Verified</span></div>
-      <div class="card-grid">
-        <article class="vehicle-card vin-card"><span>VIN</span><strong data-field="vin">—</strong></article>
-        <article class="vehicle-card"><span>Year</span><strong data-field="year">—</strong></article>
-        <article class="vehicle-card"><span>Make</span><strong data-field="make">—</strong></article>
-        <article class="vehicle-card"><span>Model</span><strong data-field="model">—</strong></article>
-        <article class="vehicle-card"><span>Style</span><strong data-field="style">—</strong></article>
-        <article class="vehicle-card"><span>Body Class</span><strong data-field="body_class">—</strong></article>
-      </div>
-      <div class="summary-actions">
-        <button id="recall-toggle" class="secondary" type="button" aria-expanded="false"
-          aria-controls="recall-results" hidden>Safety Recall Data</button>
-      </div>
-    </section>
-    <section id="specifications" class="results" hidden><div class="result-heading"><h2>Expanded specifications</h2></div><div id="spec-grid" class="spec-grid"></div></section>
-    <section id="recall-results" class="recall-results" aria-labelledby="recall-title" hidden>
-      <div class="market-heading">
-        <div><p class="eyebrow">NHTSA RECALL DATA</p><h2 id="recall-title">Safety recalls <span id="recall-badge" class="status-badge">0</span></h2></div>
-        <button id="recall-close" class="secondary" type="button">Close</button>
-      </div>
-      <p id="recall-state" role="status" aria-live="polite"></p>
-      <div id="recall-grid"></div>
-      <p id="recall-disclaimer" class="warning-banner" hidden>Source: NHTSA. Recall results match the decoded year, make, and model and may not apply to this exact VIN. Confirm applicability with the manufacturer or NHTSA.</p>
-    </section>
-    <div id="quick-deal-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="quick-deal-title" hidden>
-      <div class="modal-backdrop" data-deal-close></div>
-      <section class="quick-deal-panel" tabindex="-1">
-        <header class="quick-deal-header"><div><p class="eyebrow">PAYMENT ESTIMATOR</p><h2 id="quick-deal-title">Quick Deal</h2><p>Calculate and save a vehicle payment.</p></div><button class="icon-button" type="button" aria-label="Back to VIN Decoder" data-deal-close>&times;</button></header>
-        <form id="quick-deal-form" novalidate>
-          <section class="quick-deal-card vehicle-summary-card" aria-labelledby="deal-vehicle-title"><p class="eyebrow">VEHICLE</p><h3 id="deal-vehicle-title">Vehicle</h3>
-            <p id="quick-deal-vehicle-notice" class="deal-notice">No VIN decoded yet. You can still calculate and save a Quick Deal.</p>
-            <dl id="quick-deal-vehicle-summary" hidden><div><dt>VIN</dt><dd id="deal-vin">—</dd></div><div><dt>Vehicle</dt><dd id="deal-vehicle">—</dd></div><div><dt>Style</dt><dd id="deal-style">—</dd></div></dl>
-          </section>
-          <section class="quick-deal-card" aria-labelledby="payment-title"><p class="eyebrow">PAYMENT</p><h3 id="payment-title">Payment Calculator</h3>
-            <div class="quick-deal-layout"><div class="quick-deal-fields">
-              <div class="deal-field"><label for="cash-price">Cash Price *</label><div class="affix"><span>$</span><input id="cash-price" inputmode="decimal" required aria-describedby="cash-price-error"></div><p id="cash-price-error" class="field-error"></p></div>
-              <div class="deal-field"><label for="cash-down">Down Payment</label><div class="affix"><span>$</span><input id="cash-down" inputmode="decimal" value="0.00" aria-describedby="cash-down-error"></div><p id="cash-down-error" class="field-error"></p></div>
-              <div class="deal-field"><label for="trade-in">Trade-In Credit</label><div class="affix"><span>$</span><input id="trade-in" inputmode="decimal" value="0.00" aria-describedby="trade-in-error"></div><p id="trade-in-error" class="field-error"></p></div>
-              <div class="deal-field"><label for="registration-fees">Registration Fees</label><div class="affix"><span>$</span><input id="registration-fees" inputmode="decimal" value="0.00" aria-describedby="registration-fees-error"></div><p id="registration-fees-error" class="field-error"></p></div>
-              <div class="deal-field"><label for="loan-amount">Amount Financed</label><div class="affix"><span>$</span><input id="loan-amount" value="0.00" readonly></div></div>
-              <div class="deal-field"><label for="loan-term">Loan Term in Months</label><select id="loan-term"><option>24</option><option>36</option><option>48</option><option selected>60</option><option>72</option><option>84</option></select><p id="loan-term-error" class="field-error"></p></div>
-              <div class="deal-field"><label for="interest-rate">APR</label><div class="affix suffix"><input id="interest-rate" type="number" min="0" max="29.99" step="0.01" value="7.99"><span>%</span></div><p id="interest-rate-error" class="field-error"></p></div>
-              <div class="deal-field"><label for="sales-tax">Sales Tax Rate</label><div class="affix suffix"><input id="sales-tax" type="number" min="0" max="100" step="0.01" value="0"><span>%</span></div><p id="sales-tax-error" class="field-error"></p></div>
-              <label class="deal-check"><input id="include-sales-tax" type="checkbox"> Include sales tax in financed amount</label>
-            </div><aside class="deal-summary" aria-live="polite" aria-atomic="true"><p class="eyebrow">MONTHLY PAYMENT</p><p class="payment"><strong id="monthly-payment">$0.00</strong> / month</p><dl><div><dt>Cash Price</dt><dd id="summary-price">$0.00</dd></div><div><dt>Down Payment</dt><dd id="summary-down">$0.00</dd></div><div id="summary-trade-row" hidden><dt>Trade-In Credit</dt><dd id="summary-trade">$0.00</dd></div><div id="summary-registration-row" hidden><dt>Registration Fees</dt><dd id="summary-registration">$0.00</dd></div><div id="summary-tax-row" hidden><dt>Sales Tax</dt><dd id="summary-tax">$0.00</dd></div><div><dt>Amount Financed</dt><dd id="summary-financed">$0.00</dd></div><div><dt>APR</dt><dd id="summary-apr">7.99%</dd></div><div><dt>Loan Term</dt><dd id="summary-term">60 months</dd></div><div><dt>Estimated Monthly Payment</dt><dd id="summary-payment">$0.00</dd></div><div><dt>Total of Payments</dt><dd id="summary-total">$0.00</dd></div><div><dt>Total Interest Paid</dt><dd id="summary-interest">$0.00</dd></div></dl><p class="estimate-note">Estimate only. Trade-in tax treatment varies by jurisdiction.</p></aside></div>
-          </section>
-          <section id="customer-summary-card" class="quick-deal-card customer-summary-card" aria-labelledby="customer-summary-title"><p class="eyebrow">CUSTOMER</p><h3 id="customer-summary-title">Customer Summary</h3><p id="customer-empty">No customer selected</p><dl id="customer-summary-details" hidden><div id="customer-name-row"><dt>Customer</dt><dd id="customer-summary-name"></dd></div><div id="customer-company-row"><dt>Company</dt><dd id="customer-summary-company"></dd></div><div id="customer-phone-row"><dt>Phone</dt><dd id="customer-summary-phone"></dd></div><div id="customer-email-row"><dt>Email</dt><dd id="customer-summary-email"></dd></div></dl><button id="edit-customer" class="secondary" type="button" hidden>Edit Customer</button></section>
-          <div id="quick-deal-status" role="status" aria-live="polite"></div>
-          <div class="quick-deal-actions"><button id="quick-deal-calculate" class="secondary" type="button" disabled>Calculate</button><button id="quick-deal-save" class="primary" type="submit" disabled>Save Quick Deal</button><button id="quick-deal-customer" class="secondary" type="button" aria-controls="customer-modal" aria-expanded="false">Customer</button><button id="stored-deals-open" class="secondary" type="button" aria-controls="stored-deals-modal">Stored Quick Deals</button><button class="secondary" type="button" data-deal-close>Back</button></div>
-        </form>
-      </section>
-    </div>
-    <div id="customer-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="customer-title" hidden>
-      <div class="modal-backdrop" data-customer-close></div>
-      <section class="quick-deal-panel customer-panel" tabindex="-1"><header class="quick-deal-header"><div><p class="eyebrow">QUICK DEAL</p><h2 id="customer-title">Customer</h2><p>Add or edit the customer linked to this Quick Deal.</p></div><button class="icon-button" type="button" aria-label="Back to Quick Deal" data-customer-close>&times;</button></header>
-        <form id="customer-form" novalidate><div id="customer-name-error" class="form-error" role="alert"></div><div class="customer-fields">
-          <div class="deal-field"><label for="customer-first-name">First Name</label><input id="customer-first-name" maxlength="100" autocomplete="given-name"></div>
-          <div class="deal-field"><label for="customer-last-name">Last Name</label><input id="customer-last-name" maxlength="100" autocomplete="family-name"></div>
-          <div class="deal-field full"><label for="customer-company">Company Name</label><input id="customer-company" maxlength="200" autocomplete="organization"></div>
-          <div class="deal-field"><label for="customer-phone">Phone</label><input id="customer-phone" type="tel" maxlength="40" autocomplete="tel"></div>
-          <div class="deal-field"><label for="customer-mobile">Mobile</label><input id="customer-mobile" type="tel" maxlength="40" autocomplete="tel-national"></div>
-          <div class="deal-field full"><label for="customer-email">Email</label><input id="customer-email" type="email" maxlength="254" autocomplete="email" aria-describedby="customer-email-error"><p id="customer-email-error" class="field-error"></p></div>
-          <div class="deal-field full"><label for="customer-address">Street Address</label><input id="customer-address" maxlength="200" autocomplete="address-line1"></div><div class="deal-field full"><label for="customer-address-2">Address Line 2</label><input id="customer-address-2" maxlength="200" autocomplete="address-line2"></div>
-          <div class="deal-field"><label for="customer-city">City</label><input id="customer-city" maxlength="100" autocomplete="address-level2"></div>
-          <div class="deal-field"><label for="customer-state">State</label><input id="customer-state" maxlength="50" autocomplete="address-level1"></div>
-          <div class="deal-field"><label for="customer-zip">ZIP</label><input id="customer-zip" maxlength="10" autocomplete="postal-code" aria-describedby="customer-zip-error"><p id="customer-zip-error" class="field-error"></p></div>
-          <div class="deal-field full"><label for="customer-notes">Notes</label><textarea id="customer-notes" maxlength="2000" rows="4"></textarea></div>
-        </div><div id="customer-status" role="status" aria-live="polite"></div><div class="quick-deal-actions"><button id="customer-save" class="primary" type="submit">Save Customer</button><button class="secondary" type="button" data-customer-close>Back</button></div></form>
-      </section>
-    </div>
-    <div id="stored-deals-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="stored-deals-title" hidden><div class="modal-backdrop" data-stored-close></div><section class="quick-deal-panel stored-deals-panel" tabindex="-1"><header class="quick-deal-header"><div><p class="eyebrow">QUICK DEAL</p><h2 id="stored-deals-title">Stored Quick Deals</h2></div><button class="icon-button" type="button" aria-label="Close Stored Quick Deals" data-stored-close>&times;</button></header><form id="stored-deals-search" role="search"><label for="stored-search">Search records</label><div class="search-row"><input id="stored-search" type="search"><button class="primary" type="submit">Search</button></div></form><p id="stored-deals-status" role="status" aria-live="polite"></p><div id="stored-deals-list" class="stored-list"></div><div id="stored-deals-pagination" class="pagination"></div><section id="stored-deal-detail" hidden tabindex="-1"></section><div class="quick-deal-actions"><button class="secondary" type="button" data-stored-close>Back</button></div></section></div>
-    <section id="market-results" class="market-results" aria-labelledby="market-title" hidden>
-      <div class="market-heading">
-        <div><p class="eyebrow">CURRENT INVENTORY</p><h2 id="market-title">Top 5 Similar Vehicles for Sale</h2></div>
-        <span id="market-badge" class="status-badge unavailable">Unavailable</span>
-      </div>
-      <p id="market-summary" class="market-summary"></p>
-      <p id="market-state" class="market-state" role="status" aria-live="polite"></p>
-      <div id="market-grid" class="market-grid"></div>
-    </section>
-    <footer>Yumbus Auto Platform <span>•</span> Phase 3 Vehicle Intelligence</footer>
-  </main>
   <link rel="stylesheet" href="{{ url_for('static', filename='quick-deal.css') }}">
-  <script src="{{ url_for('static', filename='quick-deal.js') }}" defer></script>
-  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  <style>
+    /* ── Layout ── */
+    .page-shell { max-width: 980px; margin: 0 auto; padding: 0 16px 60px; }
+
+    /* ── Top Nav ── */
+    .top-bar { display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 0; border-bottom: 1px solid #e5e7eb; margin-bottom: 24px; gap: 16px; flex-wrap: wrap; }
+    .top-bar .brand { display: flex; align-items: center; gap: 10px; }
+    .top-bar .brand .mark { width: 36px; height: 36px; border-radius: 8px;
+      background: linear-gradient(135deg,#667eea,#764ba2); color: #fff;
+      font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+    .top-bar .brand h1 { font-size: 18px; font-weight: 700; color: #1a1a2e; margin: 0; }
+    .top-bar .brand h1 span { color: #667eea; }
+    .top-bar nav { display: flex; align-items: center; gap: 20px; }
+    .top-bar nav a { color: #667eea; text-decoration: none; font-size: 14px; font-weight: 500; }
+    .top-bar nav a:hover { text-decoration: underline; }
+    .top-bar .user-info { font-size: 13px; color: #6b7280; }
+
+    /* ── Section card ── */
+    .section-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+      padding: 24px 28px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+    .section-card .section-title { font-size: 13px; font-weight: 700; letter-spacing: .06em;
+      text-transform: uppercase; color: #667eea; margin: 0 0 6px; }
+    .section-card h2 { font-size: 20px; font-weight: 700; color: #1a1a2e; margin: 0 0 16px; }
+
+    /* ── VIN Input ── */
+    .vin-row { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+    .vin-wrap { flex: 1; min-width: 220px; position: relative; }
+    .vin-wrap input { width: 100%; padding: 12px 52px 12px 14px; font-size: 15px; font-family: monospace;
+      border: 2px solid #d1d5db; border-radius: 8px; outline: none; letter-spacing: .05em;
+      text-transform: uppercase; transition: border-color .2s; background: #f3f4f6; color: #111; }
+    .vin-wrap input:focus { border-color: #667eea; }
+    .vin-counter { position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      font-size: 12px; color: #9ca3af; pointer-events: none; }
+    .vin-counter strong { color: #374151; }
+    .btn-decode { padding: 12px 24px; background: linear-gradient(135deg,#667eea,#764ba2);
+      color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; transition: opacity .2s; }
+    .btn-decode:hover { opacity: .9; }
+    .btn-decode:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-clear { padding: 12px 18px; background: #f3f4f6; color: #374151; border: 1px solid #d1d5db;
+      border-radius: 8px; font-size: 14px; cursor: pointer; }
+    .btn-clear:hover { background: #e5e7eb; }
+    .decode-loading { display: flex; align-items: center; gap: 10px; margin-top: 14px;
+      font-size: 14px; color: #6b7280; }
+    .decode-loading .spinner { width: 18px; height: 18px; border: 3px solid #e5e7eb;
+      border-top-color: #667eea; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .decode-error { margin-top: 12px; padding: 10px 14px; background: #fef2f2;
+      border: 1px solid #fca5a5; border-radius: 8px; font-size: 14px; color: #b91c1c; }
+
+    /* ── Vehicle Result ── */
+    .vehicle-result { display: none; }
+    .vehicle-result.visible { display: block; }
+    .vehicle-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px;
+      background: #d1fae5; border-radius: 20px; font-size: 12px; font-weight: 600; color: #065f46; margin-bottom: 14px; }
+    .vehicle-badge::before { content: "✓"; }
+    .vehicle-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .vcard { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; }
+    .vcard span { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: .05em; color: #9ca3af; margin-bottom: 4px; }
+    .vcard strong { font-size: 15px; font-weight: 700; color: #1a1a2e; }
+    .vcard.vin-card { grid-column: 1 / -1; }
+    .vcard.vin-card strong { font-family: monospace; font-size: 14px; letter-spacing: .08em; }
+    .result-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    .btn-secondary { padding: 9px 18px; background: #fff; border: 1px solid #d1d5db;
+      border-radius: 8px; font-size: 14px; color: #374151; cursor: pointer; }
+    .btn-secondary:hover { background: #f3f4f6; }
+
+    /* ── Divider ── */
+    .section-divider { display: flex; align-items: center; gap: 12px; margin: 4px 0 20px; }
+    .section-divider::before, .section-divider::after { content: ""; flex: 1; height: 1px; background: #e5e7eb; }
+    .section-divider span { font-size: 12px; color: #9ca3af; white-space: nowrap; font-weight: 500; }
+
+    /* ── Quick Deal (inline) ── */
+    .deal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 680px) { .deal-grid { grid-template-columns: 1fr; } }
+    .deal-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+    @media (max-width: 680px) { .deal-grid-3 { grid-template-columns: 1fr 1fr; } }
+    .deal-field label { display: block; font-size: 13px; font-weight: 500; color: #374151; margin-bottom: 5px; }
+    .deal-field input, .deal-field select { width: 100%; padding: 9px 12px; border: 1px solid #CBD5E0;
+      border-radius: 7px; font-size: 14px; color: #1a1a1a; background: #FFFFFF; outline: none; transition: border-color .2s, box-shadow .2s; }
+    .deal-field input::placeholder { color: #999999; }
+    .deal-field input:focus, .deal-field select:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,.25); }
+    .deal-field select option { color: #1a1a1a; background: #FFFFFF; }
+    .deal-field .affix { display: flex; align-items: center; border: 1px solid #CBD5E0; border-radius: 7px; overflow: hidden; transition: border-color .2s, box-shadow .2s; background: #FFFFFF; }
+    .deal-field .affix:focus-within { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,.25); }
+    .deal-field .affix span { padding: 0 10px; font-size: 14px; color: #555555; background: #F5F5F5;
+      border-right: 1px solid #CBD5E0; white-space: nowrap; }
+    .deal-field .affix.suffix span { border-right: none; border-left: 1px solid #CBD5E0; }
+    .deal-field .affix input { border: none; border-radius: 0; padding: 9px 12px; background: #FFFFFF; color: #1a1a1a; }
+    .deal-field .affix input:focus { outline: none; box-shadow: none; }
+    .subsection { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+      color: #9ca3af; margin: 20px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #f3f4f6; }
+
+    /* ── Payment Summary Box ── */
+    .payment-box { background: linear-gradient(135deg,#667eea,#764ba2); border-radius: 10px;
+      padding: 22px; color: #fff; text-align: center; }
+    .payment-box .label { font-size: 12px; opacity: .8; margin-bottom: 4px; letter-spacing: .06em; text-transform: uppercase; }
+    .payment-box .amount { font-size: 38px; font-weight: 800; line-height: 1.1; }
+    .payment-box .per-month { font-size: 14px; opacity: .8; margin-bottom: 16px; }
+    .payment-box .breakdown { text-align: left; background: rgba(255,255,255,.15); border-radius: 8px; padding: 14px; }
+    .payment-box .breakdown div { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
+    .payment-box .breakdown div span:first-child { opacity: .8; }
+    .payment-box .breakdown div span:last-child { font-weight: 600; }
+    .payment-box .breakdown .total-row { border-top: 1px solid rgba(255,255,255,.3); margin-top: 6px; padding-top: 6px; }
+
+    /* ── Deal Actions ── */
+    .deal-actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+    .btn-save-deal { padding: 12px 28px; background: #1a1a2e; color: #fff; border: none;
+      border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .btn-save-deal:hover { background: #2d2d4e; }
+    .btn-save-deal:disabled { opacity: .5; cursor: not-allowed; }
+    .deal-status { font-size: 14px; color: #065f46; background: #d1fae5; padding: 10px 14px;
+      border-radius: 8px; margin-top: 12px; display: none; }
+    .deal-status.error { color: #b91c1c; background: #fef2f2; }
+    .deal-status.visible { display: block; }
+
+    /* ── Recalls / Market ── */
+    .recalls-section, .market-section { display: none; }
+    .recalls-section.visible, .market-section.visible { display: block; }
+
+    /* ── Customer section ── */
+    .customer-toggle { display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer; padding: 10px 0; }
+    .customer-toggle h3 { font-size: 15px; font-weight: 600; color: #374151; margin: 0; }
+    .customer-toggle .chevron { color: #9ca3af; transition: transform .2s; }
+    .customer-toggle.open .chevron { transform: rotate(180deg); }
+    .customer-fields { display: none; }
+    .customer-fields.open { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+    .customer-fields .full { grid-column: 1 / -1; }
+    @media (max-width: 480px) { .customer-fields.open { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body style="background:#f5f6fa; margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+
+<div class="page-shell">
+
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="brand">
+      <div class="mark">Y</div>
+      <h1>Yumbus <span>VIN Decoder Pro</span></h1>
+    </div>
+    <nav>
+      <a href="/history">History</a>
+      <a href="/deals">Quick Deals</a>
+      <a href="/admin/users">Admin</a>
+      <span class="user-info" id="user-info-label"></span>
+      <a href="/logout" style="color:#9ca3af;">Log out</a>
+    </nav>
+  </div>
+
+  <!-- ① VIN Decoder -->
+  <div class="section-card">
+    <p class="section-title">Vehicle Lookup</p>
+    <h2>Decode a VIN</h2>
+    <form id="vin-form" novalidate>
+      <div class="vin-row">
+        <div class="vin-wrap">
+          <input id="vin" name="vin" type="text" maxlength="17" autocomplete="off"
+            spellcheck="false" placeholder="ENTER 17-CHARACTER VIN">
+          <span class="vin-counter"><strong id="counter">0</strong>/17</span>
+        </div>
+        <button id="decode-button" class="btn-decode" type="submit">Decode VIN</button>
+        <button id="clear-button" class="btn-clear" type="button">Clear</button>
+      </div>
+    </form>
+    <div id="decode-loading" class="decode-loading" style="display:none;">
+      <div class="spinner"></div> Decoding VIN and searching inventory…
+    </div>
+    <div id="decode-error" class="decode-error" style="display:none;"></div>
+
+    <!-- ② Vehicle Result (shown after decode) -->
+    <div id="vehicle-result" class="vehicle-result" style="margin-top:20px;">
+      <div class="vehicle-badge">Decode Complete</div>
+      <div class="vehicle-cards">
+        <div class="vcard vin-card"><span>VIN</span><strong id="r-vin">—</strong></div>
+        <div class="vcard"><span>Year</span><strong id="r-year">—</strong></div>
+        <div class="vcard"><span>Make</span><strong id="r-make">—</strong></div>
+        <div class="vcard"><span>Model</span><strong id="r-model">—</strong></div>
+        <div class="vcard"><span>Trim</span><strong id="r-trim">—</strong></div>
+        <div class="vcard"><span>Body</span><strong id="r-body">—</strong></div>
+        <div class="vcard"><span>Drive</span><strong id="r-drive">—</strong></div>
+        <div class="vcard"><span>Engine</span><strong id="r-engine">—</strong></div>
+        <div class="vcard"><span>Fuel</span><strong id="r-fuel">—</strong></div>
+        <div class="vcard"><span>Transmission</span><strong id="r-trans">—</strong></div>
+      </div>
+      <div class="result-actions">
+        <button id="btn-recalls" class="btn-secondary" type="button">🔔 Safety Recalls</button>
+        <button id="btn-market" class="btn-secondary" type="button">📊 Market Comps</button>
+        <a id="btn-detail" href="#" class="btn-secondary" style="text-decoration:none;">📄 Full Detail</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recalls -->
+  <div id="recalls-section" class="section-card recalls-section">
+    <p class="section-title">Safety Data</p>
+    <h2>Safety Recalls</h2>
+    <div id="recalls-content"></div>
+  </div>
+
+  <!-- Market -->
+  <div id="market-section" class="section-card market-section">
+    <p class="section-title">Market Intelligence</p>
+    <h2>Similar Vehicles For Sale</h2>
+    <div id="market-content"></div>
+  </div>
+
+  <!-- Divider -->
+  <div class="section-divider"><span>QUICK DEAL</span></div>
+
+  <!-- ③ Quick Deal (always visible) -->
+  <div class="section-card">
+    <p class="section-title">Payment Estimator</p>
+    <h2>Quick Deal</h2>
+
+    <!-- Vehicle attached notice -->
+    <div id="deal-vehicle-notice" style="padding:10px 14px; background:#fffbeb; border:1px solid #fcd34d;
+      border-radius:8px; font-size:13px; color:#92400e; margin-bottom:16px;">
+      💡 Decode a VIN above to attach a vehicle to this deal.
+    </div>
+    <div id="deal-vehicle-attached" style="display:none; padding:10px 14px; background:#d1fae5;
+      border:1px solid #6ee7b7; border-radius:8px; font-size:13px; color:#065f46; margin-bottom:16px;">
+      ✓ Vehicle attached: <strong id="deal-vehicle-name">—</strong>
+    </div>
+
+    <div class="deal-grid">
+      <!-- Left Column: Inputs -->
+      <div>
+        <div class="subsection">Deal Structure</div>
+        <div class="deal-grid" style="margin-bottom:14px;">
+          <div class="deal-field">
+            <label>Deal Type</label>
+            <select id="d-deal-type">
+              <option value="finance">Finance</option>
+              <option value="cash">Cash</option>
+              <option value="lease">Lease</option>
+            </select>
+          </div>
+          <div class="deal-field">
+            <label>Lender / Bank</label>
+            <input id="d-lender" type="text" placeholder="Chase Auto">
+          </div>
+        </div>
+
+        <div class="subsection">Pricing</div>
+        <div class="deal-grid" style="margin-bottom:14px;">
+          <div class="deal-field">
+            <label>Sale Price *</label>
+            <div class="affix"><span>$</span><input id="d-price" inputmode="decimal" placeholder="35,000"></div>
+          </div>
+          <div class="deal-field">
+            <label>Down Payment</label>
+            <div class="affix"><span>$</span><input id="d-down" inputmode="decimal" value="0.00"></div>
+          </div>
+          <div class="deal-field">
+            <label>Trade-In Value</label>
+            <div class="affix"><span>$</span><input id="d-trade" inputmode="decimal" value="0.00"></div>
+          </div>
+          <div class="deal-field">
+            <label>Payoff Balance</label>
+            <div class="affix"><span>$</span><input id="d-payoff" inputmode="decimal" value="0.00"></div>
+          </div>
+        </div>
+
+        <div class="subsection">Fees & Tax</div>
+        <div class="deal-grid-3" style="margin-bottom:14px;">
+          <div class="deal-field">
+            <label>Doc Fee</label>
+            <div class="affix"><span>$</span><input id="d-doc-fee" inputmode="decimal" value="0.00"></div>
+          </div>
+          <div class="deal-field">
+            <label>DMV Fees</label>
+            <div class="affix"><span>$</span><input id="d-dmv" inputmode="decimal" value="0.00"></div>
+          </div>
+          <div class="deal-field">
+            <label>Reg Fees</label>
+            <div class="affix"><span>$</span><input id="d-reg" inputmode="decimal" value="0.00"></div>
+          </div>
+          <div class="deal-field">
+            <label>Tax Rate</label>
+            <div class="affix suffix"><input id="d-tax-rate" type="number" step="0.01" value="0"><span>%</span></div>
+          </div>
+          <div class="deal-field">
+            <label>Tax Amount</label>
+            <div class="affix"><span>$</span><input id="d-tax-amount" inputmode="decimal" value="0.00" readonly style="background:#F5F5F5;"></div>
+          </div>
+        </div>
+
+        <div class="subsection" id="finance-subsection">Financing</div>
+        <div class="deal-grid-3" id="finance-fields" style="margin-bottom:14px;">
+          <div class="deal-field">
+            <label>APR</label>
+            <div class="affix suffix"><input id="d-apr" type="number" step="0.01" value="6.99"><span>%</span></div>
+          </div>
+          <div class="deal-field">
+            <label>Term (months)</label>
+            <select id="d-term">
+              <option>24</option><option>36</option><option>48</option>
+              <option>60</option><option selected>72</option><option>84</option>
+            </select>
+          </div>
+          <div class="deal-field">
+            <label>Amount Financed</label>
+            <div class="affix"><span>$</span><input id="d-financed" value="0.00" readonly style="background:#F5F5F5;"></div>
+          </div>
+        </div>
+
+        <div class="subsection">F&amp;I Products</div>
+        <div class="deal-grid" style="margin-bottom:14px;">
+          <div class="deal-field">
+            <label>GAP Insurance</label>
+            <div class="affix"><span>$</span><input id="d-gap" inputmode="decimal" value="0.00"></div>
+          </div>
+          <div class="deal-field">
+            <label>Extended Warranty</label>
+            <div class="affix"><span>$</span><input id="d-warranty" inputmode="decimal" value="0.00"></div>
+          </div>
+        </div>
+
+        <div class="subsection">Gross Profit</div>
+        <div class="deal-grid">
+          <div class="deal-field">
+            <label>Front-End Gross</label>
+            <div class="affix"><span>$</span><input id="d-front-gross" inputmode="decimal" value="0.00"></div>
+          </div>
+          <div class="deal-field">
+            <label>Back-End Gross</label>
+            <div class="affix"><span>$</span><input id="d-back-gross" inputmode="decimal" value="0.00"></div>
+          </div>
+        </div>
+
+        <!-- Customer (collapsible) -->
+        <div class="subsection" style="margin-top:20px;">Customer (Optional)</div>
+        <div class="deal-grid">
+          <div class="deal-field">
+            <label>First Name</label>
+            <input id="d-first-name" type="text" placeholder="John">
+          </div>
+          <div class="deal-field">
+            <label>Last Name</label>
+            <input id="d-last-name" type="text" placeholder="Smith">
+          </div>
+          <div class="deal-field">
+            <label>Email</label>
+            <input id="d-email" type="email" placeholder="john@example.com">
+          </div>
+          <div class="deal-field">
+            <label>Phone</label>
+            <input id="d-phone" type="tel" placeholder="(310) 555-0100">
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Payment Summary -->
+      <div>
+        <div class="subsection">Payment Summary</div>
+        <div class="payment-box" id="payment-box">
+          <div class="label">Estimated Monthly Payment</div>
+          <div class="amount" id="s-monthly">$0.00</div>
+          <div class="per-month">per month</div>
+          <div class="breakdown">
+            <div><span>Sale Price</span><span id="s-price">$0.00</span></div>
+            <div><span>Down Payment</span><span id="s-down">$0.00</span></div>
+            <div id="s-trade-row" style="display:none;"><span>Trade-In</span><span id="s-trade">$0.00</span></div>
+            <div id="s-payoff-row" style="display:none;"><span>Payoff</span><span id="s-payoff">$0.00</span></div>
+            <div id="s-gap-row" style="display:none;"><span>GAP</span><span id="s-gap">$0.00</span></div>
+            <div id="s-warranty-row" style="display:none;"><span>Warranty</span><span id="s-warranty">$0.00</span></div>
+            <div id="s-doc-row" style="display:none;"><span>Doc Fee</span><span id="s-doc">$0.00</span></div>
+            <div id="s-tax-row" style="display:none;"><span>Tax</span><span id="s-tax">$0.00</span></div>
+            <div class="total-row"><span>Amount Financed</span><span id="s-financed">$0.00</span></div>
+            <div><span>APR / Term</span><span id="s-apr-term">— / —</span></div>
+            <div class="total-row"><span>Total of Payments</span><span id="s-total">$0.00</span></div>
+            <div><span>Total Interest</span><span id="s-interest">$0.00</span></div>
+            <div style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,.3);">
+              <span>Front Gross</span><span id="s-front-gross">$0.00</span>
+            </div>
+            <div><span>Back Gross</span><span id="s-back-gross">$0.00</span></div>
+            <div class="total-row"><span>Total Gross</span><span id="s-total-gross">$0.00</span></div>
+          </div>
+        </div>
+
+        <div class="deal-actions">
+          <button id="btn-calculate" class="btn-secondary" type="button">↻ Calculate</button>
+          <button id="btn-save-deal" class="btn-save-deal" type="button">💾 Save Deal</button>
+        </div>
+        <div id="deal-status" class="deal-status"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /page-shell -->
+
+<script>
+// ── Helpers ──
+const $ = id => document.getElementById(id);
+const money = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'});
+const fmt = v => money.format(isNaN(v) ? 0 : v);
+const v = id => parseFloat(String($( id).value || '0').replace(/[$,]/g,'')) || 0;
+function show(id, val) { $(id).style.display = val ? '' : 'none'; }
+function setText(id, text) { const el=$(id); if(el) el.textContent=text; }
+
+// ── State ──
+let currentVehicle = null;
+
+// ── User Info ──
+fetch('/api/user-info').then(r=>r.json()).catch(()=>null).then(d=>{
+  if(d?.email) $('user-info-label').textContent = d.email;
+});
+
+// ── VIN Counter ──
+$('vin').addEventListener('input', function() {
+  $('counter').textContent = this.value.length;
+  this.value = this.value.toUpperCase();
+});
+
+// ── VIN Decode ──
+$('vin-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const vin = $('vin').value.trim().toUpperCase();
+  if (!vin) return;
+
+  $('decode-error').style.display = 'none';
+  $('decode-loading').style.display = 'flex';
+  $('decode-button').disabled = true;
+  $('vehicle-result').classList.remove('visible');
+  $('recalls-section').classList.remove('visible');
+  $('market-section').classList.remove('visible');
+
+  try {
+    const res = await fetch('/api/decode', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({vin})
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      $('decode-error').textContent = data.error || 'Decode failed. Please check the VIN.';
+      $('decode-error').style.display = 'block';
+      return;
+    }
+
+    // Populate vehicle cards
+    const veh = data.vehicle;
+    currentVehicle = veh;
+    $('r-vin').textContent   = veh.vin || '—';
+    $('r-year').textContent  = veh.year || '—';
+    $('r-make').textContent  = veh.make || '—';
+    $('r-model').textContent = veh.model || '—';
+    $('r-trim').textContent  = veh.trim || veh.style || '—';
+    $('r-body').textContent  = veh.body_class || '—';
+    $('r-drive').textContent = veh.drive_type || '—';
+    $('r-engine').textContent = veh.engine_hp ? `${veh.engine_hp}hp` : (veh.engine_cylinders ? `${veh.engine_cylinders}cyl` : '—');
+    $('r-fuel').textContent  = veh.fuel_type_primary || '—';
+    $('r-trans').textContent = veh.transmission_style || '—';
+    $('vehicle-result').classList.add('visible');
+
+    // Link to detail page
+    $('btn-detail').href = `/vehicles/${veh.id}`;
+
+    // Attach vehicle to deal
+    attachVehicleToDeal(veh);
+
+    // Store recalls/market data for on-demand display
+    window._recallData = data.recalls;
+    window._marketData = data.market;
+
+  } catch(err) {
+    $('decode-error').textContent = 'An error occurred. Please try again.';
+    $('decode-error').style.display = 'block';
+  } finally {
+    $('decode-loading').style.display = 'none';
+    $('decode-button').disabled = false;
+  }
+});
+
+// ── Clear ──
+$('clear-button').addEventListener('click', () => {
+  $('vin').value = '';
+  $('counter').textContent = '0';
+  $('decode-error').style.display = 'none';
+  $('vehicle-result').classList.remove('visible');
+  $('recalls-section').classList.remove('visible');
+  $('market-section').classList.remove('visible');
+  currentVehicle = null;
+  attachVehicleToDeal(null);
+});
+
+// ── Recalls ──
+$('btn-recalls').addEventListener('click', () => {
+  const section = $('recalls-section');
+  const isVisible = section.classList.contains('visible');
+  if (isVisible) { section.classList.remove('visible'); return; }
+  const d = window._recallData;
+  if (!d) return;
+  let html = '';
+  if (d.items && d.items.length) {
+    html = d.items.map(r => `
+      <div style="padding:12px;border:1px solid #fca5a5;border-radius:8px;margin-bottom:10px;background:#fef2f2;">
+        <strong style="color:#b91c1c;">${r.campaign_number || 'N/A'}</strong> — ${r.component || ''}
+        <p style="margin:6px 0 0;font-size:13px;color:#374151;">${r.summary || ''}</p>
+      </div>`).join('');
+  } else {
+    html = '<p style="color:#6b7280;font-size:14px;">No recalls found for this vehicle.</p>';
+  }
+  $('recalls-content').innerHTML = html;
+  section.classList.add('visible');
+  section.scrollIntoView({behavior:'smooth', block:'nearest'});
+});
+
+// ── Market Comps ──
+$('btn-market').addEventListener('click', () => {
+  const section = $('market-section');
+  const isVisible = section.classList.contains('visible');
+  if (isVisible) { section.classList.remove('visible'); return; }
+  const d = window._marketData;
+  if (!d) return;
+  let html = '';
+  if (d.listings && d.listings.length) {
+    html = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;">` +
+      d.listings.map(l => `
+        <div style="border:1px solid #e5e7eb;border-radius:8px;padding:14px;background:#f9fafb;">
+          <div style="font-weight:700;font-size:15px;color:#1a1a2e;">${l.year||''} ${l.make||''} ${l.model||''}</div>
+          <div style="font-size:13px;color:#6b7280;margin:4px 0;">${l.trim||''}</div>
+          <div style="font-size:18px;font-weight:700;color:#667eea;">${l.price ? fmt(l.price) : '—'}</div>
+          <div style="font-size:12px;color:#9ca3af;">${l.mileage ? l.mileage.toLocaleString()+' mi' : ''} ${l.city||''} ${l.state||''}</div>
+          ${l.listing_url ? `<a href="${l.listing_url}" target="_blank" style="font-size:12px;color:#667eea;">View listing →</a>` : ''}
+        </div>`).join('') + `</div>`;
+  } else {
+    html = `<p style="color:#6b7280;font-size:14px;">${d.message || 'No comparable listings found.'}</p>`;
+  }
+  $('market-content').innerHTML = html;
+  section.classList.add('visible');
+  section.scrollIntoView({behavior:'smooth', block:'nearest'});
+});
+
+// ── Attach Vehicle to Deal ──
+function attachVehicleToDeal(veh) {
+  if (veh) {
+    $('deal-vehicle-notice').style.display = 'none';
+    $('deal-vehicle-attached').style.display = 'block';
+    $('deal-vehicle-name').textContent = [veh.year, veh.make, veh.model, veh.trim].filter(Boolean).join(' ');
+  } else {
+    $('deal-vehicle-notice').style.display = 'block';
+    $('deal-vehicle-attached').style.display = 'none';
+    $('deal-vehicle-name').textContent = '—';
+  }
+}
+
+// ── Deal Calculator ──
+function calculate() {
+  const price   = v('d-price');
+  const down    = v('d-down');
+  const trade   = v('d-trade');
+  const payoff  = v('d-payoff');
+  const docFee  = v('d-doc-fee');
+  const dmv     = v('d-dmv');
+  const reg     = v('d-reg');
+  const taxRate = v('d-tax-rate');
+  const gap     = v('d-gap');
+  const warranty= v('d-warranty');
+  const apr     = v('d-apr');
+  const term    = parseInt($('d-term').value) || 72;
+  const frontG  = v('d-front-gross');
+  const backG   = v('d-back-gross');
+
+  // Tax
+  const taxable = Math.max(price + gap + warranty, 0);
+  const tax = taxRate > 0 ? taxable * taxRate / 100 : 0;
+  $('d-tax-amount').value = tax.toFixed(2);
+
+  // Finance amount
+  const financed = Math.max(price + tax + docFee + dmv + reg + gap + warranty - down - trade + payoff, 0);
+  $('d-financed').value = financed.toFixed(2);
+
+  // Monthly payment
+  let monthly = 0, totalPayments = 0, totalInterest = 0;
+  if (apr > 0 && term > 0 && financed > 0) {
+    const r = (apr / 100) / 12;
+    monthly = financed * r / (1 - Math.pow(1 + r, -term));
+    totalPayments = monthly * term;
+    totalInterest = totalPayments - financed;
+  } else if (financed > 0 && term > 0) {
+    monthly = financed / term;
+    totalPayments = financed;
+  }
+
+  const totalGross = frontG + backG;
+
+  // Update summary box
+  setText('s-monthly', fmt(monthly));
+  setText('s-price',   fmt(price));
+  setText('s-down',    fmt(down));
+  setText('s-trade',   fmt(trade));   show('s-trade-row',   trade > 0);
+  setText('s-payoff',  fmt(payoff));  show('s-payoff-row',  payoff > 0);
+  setText('s-gap',     fmt(gap));     show('s-gap-row',     gap > 0);
+  setText('s-warranty',fmt(warranty));show('s-warranty-row',warranty > 0);
+  setText('s-doc',     fmt(docFee));  show('s-doc-row',     docFee > 0);
+  setText('s-tax',     fmt(tax));     show('s-tax-row',     tax > 0);
+  setText('s-financed',fmt(financed));
+  setText('s-apr-term',`${apr.toFixed(2)}% / ${term}mo`);
+  setText('s-total',   fmt(totalPayments));
+  setText('s-interest',fmt(totalInterest));
+  setText('s-front-gross', fmt(frontG));
+  setText('s-back-gross',  fmt(backG));
+  setText('s-total-gross', fmt(totalGross));
+
+  return {price, down, trade, payoff, docFee, dmv, reg, taxRate, tax, gap, warranty,
+          apr, term, financed, monthly, totalPayments, totalInterest, frontG, backG, totalGross};
+}
+
+// Auto-calculate on any input change
+document.querySelectorAll('#d-price,#d-down,#d-trade,#d-payoff,#d-doc-fee,#d-dmv,#d-reg,#d-tax-rate,#d-apr,#d-term,#d-gap,#d-warranty,#d-front-gross,#d-back-gross')
+  .forEach(el => el.addEventListener('input', calculate));
+
+$('d-deal-type').addEventListener('change', function() {
+  const isCash = this.value === 'cash';
+  $('finance-subsection').style.display = isCash ? 'none' : '';
+  $('finance-fields').style.display     = isCash ? 'none' : '';
+});
+
+$('btn-calculate').addEventListener('click', () => { calculate(); });
+
+// ── Save Deal ──
+$('btn-save-deal').addEventListener('click', async () => {
+  const c = calculate();
+  const btn = $('btn-save-deal');
+  const status = $('deal-status');
+  btn.disabled = true; btn.textContent = '💾 Saving…';
+  status.className = 'deal-status';
+
+  const payload = {
+    vehicle_id: currentVehicle?.id || null,
+    vin: currentVehicle?.vin || '',
+    year: currentVehicle?.year || '',
+    make: currentVehicle?.make || '',
+    model: currentVehicle?.model || '',
+    trim: currentVehicle?.trim || '',
+    deal_type: $('d-deal-type').value,
+    lender_name: $('d-lender').value.trim(),
+    cash_price: c.price, down_payment: c.down,
+    trade_in_value: c.trade, payoff_balance: c.payoff,
+    dealer_fee: c.docFee, dmv_fees: c.dmv, registration_fees: c.reg,
+    tax_rate: c.taxRate, tax_amount: c.tax, include_tax: c.taxRate > 0 ? 1 : 0,
+    gap_insurance: c.gap, extended_warranty: c.warranty,
+    finance_amount: c.financed, apr: c.apr, term_months: c.term,
+    monthly_payment: c.monthly, total_of_payments: c.totalPayments,
+    total_interest: c.totalInterest,
+    front_end_gross: c.frontG, back_end_gross: c.backG,
+    customer_first_name: $('d-first-name').value.trim(),
+    customer_last_name:  $('d-last-name').value.trim(),
+    customer_email:      $('d-email').value.trim(),
+    customer_phone:      $('d-phone').value.trim(),
+  };
+
+  try {
+    const res = await fetch('/api/deals', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (res.ok) {
+      status.textContent = `✓ Deal #${data.deal_id} saved! `;
+      const link = document.createElement('a');
+      link.href = `/deals/${data.deal_id}`;
+      link.textContent = 'View deal →';
+      link.style.color = '#065f46';
+      status.appendChild(link);
+      status.className = 'deal-status visible';
+    } else {
+      status.textContent = data.error || 'Failed to save deal.';
+      status.className = 'deal-status error visible';
+    }
+  } catch {
+    status.textContent = 'An error occurred. Please try again.';
+    status.className = 'deal-status error visible';
+  } finally {
+    btn.disabled = false; btn.textContent = '💾 Save Deal';
+  }
+});
+
+// Initial calculation
+calculate();
+</script>
 </body>
 </html>

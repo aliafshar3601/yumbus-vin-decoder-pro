@@ -5,10 +5,26 @@ from app import create_app
 def client(tmp_path):return create_app({"TESTING":True,"DATABASE_PATH":str(tmp_path/"ui.db")}).test_client()
 ROOT=Path(__file__).resolve().parents[1]
 def src(name):return (ROOT/"static"/name).read_text()
-def test_quick_deal_hidden_before_decode_and_shown_after():
- html=(ROOT/"templates/index.html").read_text();app=src("app.js");js=src("quick-deal.js");assert 'aria-controls="quick-deal-modal" hidden' in html;assert "QuickDealUI?.setVehicle(vehicle)" in app and "toggle.hidden=!currentVehicle" in js
+def test_quick_deal_visible_before_vin_or_decode(client):
+ html=client.get("/").get_data(as_text=True);assert 'id="quick-deal-toggle"' in html and 'aria-controls="quick-deal-modal" hidden' not in html
+
+def test_quick_deal_opens_and_calculates_without_vehicle():
+ js=src("quick-deal.js");assert 'toggle.addEventListener("click",open)' in js and "function open(){if(!currentVehicle)return" not in js
+ assert "calc.disabled=!valid" in js and "save.disabled=!valid||saving||!currentVehicle||!currentCustomer" in js
+
+def test_calculator_only_message_and_vehicle_status(client):
+ html=client.get("/").get_data(as_text=True);assert "No decoded vehicle attached" in html and "You can calculate a payment now. Decode a VIN before saving the deal." in html
+
+def test_visibility_is_independent_of_decode_success_or_failure():
+ app=src("app.js");js=src("quick-deal.js");assert "QuickDealUI?.clearVehicle()" in app and "QuickDealUI?.setVehicle(vehicle)" in app
+ assert "toggle.hidden=!currentVehicle" not in js and "toggle.hidden=true" not in js and "toggle.hidden=false" in js
+ assert "clearVehicle(){currentVehicle=null;render()}" in js
+
+def test_successful_decode_attaches_and_replacement_resets_deal():
+ js=src("quick-deal.js");assert "currentVehicle=vehicle?.id?vehicle:null" in js and "currentVehicle?.id!==vehicle?.id" in js and "resetDeal()" in js
+
 def test_customer_button_and_existing_modal_are_connected_once(client):
- html=client.get("/").get_data(as_text=True);js=src("quick-deal.js");assert 'id="quick-deal-customer"' in html and 'aria-controls="customer-modal"' in html and 'aria-expanded="false"' in html;assert js.count('customerButton.addEventListener("click",openCustomer)')==1 and "function openCustomer()" in js and "customerModal.hidden=false" in js
+ html=client.get("/").get_data(as_text=True);js=src("quick-deal.js");assert 'id="quick-deal-customer"' in html and 'aria-controls="customer-modal"' in html and 'aria-expanded="false"' in html;assert js.count('customerButton.addEventListener("click",openCustomer)')==1 and "function openCustomer()" in js and "customerModal.hidden=false" in js and "saveDeal()" not in js[js.index("function openCustomer()"):js.index("function closeCustomer()") ]
 def test_customer_draft_close_focus_summary_and_keyboard(client):
  html=client.get("/").get_data(as_text=True);js=src("quick-deal.js");assert "currentCustomer=customerValues()" in js and "renderCustomer()" in js and "customerButton.focus()" in js and 'e.key==="Escape"' in js;assert "No customer selected" in html and "Edit Customer" in html
 def test_customer_fields_are_separate_and_complete(client):

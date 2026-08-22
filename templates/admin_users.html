@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Users - {{ dealership.name }}</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:#f5f6fa; min-height:100vh; }
+        nav { background:white; border-bottom:1px solid #e0e0e0; padding:0 24px; display:flex; align-items:center; height:56px; gap:20px; }
+        nav a { color:#667eea; text-decoration:none; font-weight:600; font-size:15px; }
+        nav .spacer { flex:1; }
+        nav .logout { color:#999; font-size:14px; }
+        .main { max-width:960px; margin:32px auto; padding:0 20px; }
+        .page-header { margin-bottom:28px; }
+        .page-header h1 { font-size:24px; color:#333; }
+        .page-header p { color:#666; margin-top:4px; font-size:14px; }
+        .card { background:white; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:24px; overflow:hidden; }
+        .card-header { padding:18px 24px; border-bottom:1px solid #f0f0f0; display:flex; align-items:center; justify-content:space-between; }
+        .card-header h2 { font-size:17px; color:#333; }
+        .badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600; }
+        .badge-admin { background:#e8f0fe; color:#1a73e8; }
+        .badge-user { background:#f0f0f0; color:#666; }
+        table { width:100%; border-collapse:collapse; }
+        th { text-align:left; padding:12px 24px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:#999; background:#fafafa; border-bottom:1px solid #f0f0f0; }
+        td { padding:14px 24px; border-bottom:1px solid #f8f8f8; font-size:14px; color:#333; vertical-align:middle; }
+        tr:last-child td { border-bottom:none; }
+        .actions { display:flex; gap:8px; align-items:center; }
+        .btn-sm { padding:6px 14px; border-radius:5px; font-size:13px; font-weight:500; cursor:pointer; border:none; transition:opacity 0.2s; }
+        .btn-primary { background:#667eea; color:white; }
+        .btn-danger { background:#dc3545; color:white; }
+        .btn-warning { background:#ffc107; color:#333; }
+        .btn-sm:hover { opacity:0.85; }
+        .btn-sm:disabled { opacity:0.4; cursor:not-allowed; }
+        .assign-form { padding:20px 24px; display:flex; gap:12px; align-items:flex-end; }
+        .assign-form select, .assign-form .role-select { padding:9px 12px; border:1px solid #ddd; border-radius:6px; font-size:14px; }
+        .assign-form select { flex:1; }
+        .assign-btn { padding:9px 20px; background:#667eea; color:white; border:none; border-radius:6px; font-size:14px; font-weight:600; cursor:pointer; }
+        .assign-btn:hover { background:#5a6fd6; }
+        .empty { padding:32px 24px; text-align:center; color:#999; font-size:14px; }
+        .toast { position:fixed; bottom:24px; right:24px; background:#333; color:white; padding:12px 20px; border-radius:8px; font-size:14px; display:none; z-index:999; }
+        .dealer-info { padding:20px 24px; display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+        .info-item label { font-size:12px; color:#999; font-weight:600; text-transform:uppercase; display:block; margin-bottom:4px; }
+        .info-item span { font-size:14px; color:#333; }
+        .edit-btn { padding:7px 16px; background:#f0f0f0; color:#333; border:none; border-radius:6px; font-size:13px; cursor:pointer; }
+        .edit-btn:hover { background:#e0e0e0; }
+    </style>
+</head>
+<body>
+<nav>
+    <a href="/">🚗 VIN Decoder</a>
+    <a href="/history">History</a>
+    <a href="/deals">Deals</a>
+    <span class="spacer"></span>
+    <span style="color:#666;font-size:14px;">{{ dealership.name }} · Admin</span>
+    <a href="/logout" class="logout">Log out</a>
+</nav>
+
+<div class="main">
+    <div class="page-header">
+        <h1>👥 Manage Users</h1>
+        <p>Add and manage team members for {{ dealership.name }}</p>
+    </div>
+
+    <!-- Dealership Info -->
+    <div class="card">
+        <div class="card-header">
+            <h2>🏢 Dealership Profile</h2>
+            <button class="edit-btn" onclick="editDealership()">Edit Info</button>
+        </div>
+        <div class="dealer-info">
+            <div class="info-item"><label>Name</label><span>{{ dealership.name }}</span></div>
+            <div class="info-item"><label>License #</label><span>{{ dealership.license_number or '—' }}</span></div>
+            <div class="info-item"><label>DMS ID</label><span>{{ dealership.dms_id or '—' }}</span></div>
+            <div class="info-item"><label>Phone</label><span>{{ dealership.phone or '—' }}</span></div>
+            <div class="info-item"><label>Address</label><span>{{ dealership.address or '—' }}, {{ dealership.city or '' }} {{ dealership.state or '' }} {{ dealership.zip_code or '' }}</span></div>
+        </div>
+    </div>
+
+    <!-- Current Users -->
+    <div class="card">
+        <div class="card-header">
+            <h2>Current Team Members</h2>
+            <span style="color:#999;font-size:14px;">{{ users|length }} member{{ 's' if users|length != 1 }}</span>
+        </div>
+        {% if users %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Joined</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr id="user-row-{{ u.id }}">
+                    <td>{{ u.email }}</td>
+                    <td><span class="badge badge-{{ u.role }}">{{ u.role|capitalize }}</span></td>
+                    <td>{{ '✅ Verified' if u.is_verified else '⏳ Pending' }}</td>
+                    <td>{{ u.created_at[:10] if u.created_at else '—' }}</td>
+                    <td>
+                        <div class="actions">
+                            <button class="btn-sm btn-warning" onclick="toggleRole({{ u.id }}, '{{ u.role }}')">
+                                Make {{ 'User' if u.role == 'admin' else 'Admin' }}
+                            </button>
+                            <button class="btn-sm btn-danger" onclick="removeUser({{ u.id }}, '{{ u.email }}')">Remove</button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty">No team members yet. Assign users below.</div>
+        {% endif %}
+    </div>
+
+    <!-- Assign Unassigned Users -->
+    <div class="card">
+        <div class="card-header">
+            <h2>Assign Registered Users</h2>
+        </div>
+        {% if unassigned %}
+        <div class="assign-form">
+            <select id="userSelect">
+                <option value="">— Select a user to assign —</option>
+                {% for u in unassigned %}
+                <option value="{{ u.id }}">{{ u.email }}</option>
+                {% endfor %}
+            </select>
+            <select id="roleSelect" class="role-select">
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+            </select>
+            <button class="assign-btn" onclick="assignUser()">Assign to Dealership</button>
+        </div>
+        {% else %}
+        <div class="empty">No unassigned verified users found. New users can register and you can add them here.</div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function showToast(msg, ok=true) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.background = ok ? '#28a745' : '#dc3545';
+    t.style.display = 'block';
+    setTimeout(() => t.style.display='none', 3000);
+}
+
+async function toggleRole(userId, currentRole) {
+    const newRole = currentRole === 'admin' ? 'user' : 'admin';
+    const res = await fetch(`/api/admin/users/${userId}/role`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({role: newRole})
+    });
+    if (res.ok) { showToast('Role updated.'); setTimeout(()=>location.reload(),800); }
+    else showToast('Failed to update role.', false);
+}
+
+async function removeUser(userId, email) {
+    if (!confirm(`Remove ${email} from this dealership?`)) return;
+    const res = await fetch(`/api/admin/users/${userId}/remove`, {method:'POST'});
+    if (res.ok) { document.getElementById(`user-row-${userId}`)?.remove(); showToast('User removed.'); }
+    else showToast('Failed to remove user.', false);
+}
+
+async function assignUser() {
+    const userId = document.getElementById('userSelect').value;
+    const role = document.getElementById('roleSelect').value;
+    if (!userId) { alert('Please select a user.'); return; }
+    const res = await fetch('/api/admin/users/assign', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({user_id: parseInt(userId), role})
+    });
+    if (res.ok) { showToast('User assigned!'); setTimeout(()=>location.reload(),800); }
+    else { const d=await res.json(); showToast(d.error||'Failed.', false); }
+}
+
+function editDealership() {
+    alert('Dealership editing UI coming soon. You can update via API at /api/admin/dealership');
+}
+</script>
+</body>
+</html>

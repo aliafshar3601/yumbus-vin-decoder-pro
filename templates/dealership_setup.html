@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dealership Setup - Yumbus VIN Decoder Pro</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); min-height:100vh; display:flex; justify-content:center; align-items:center; padding:20px; }
+        .container { background:white; border-radius:12px; box-shadow:0 10px 40px rgba(0,0,0,0.2); width:100%; max-width:520px; padding:40px; }
+        .logo { text-align:center; margin-bottom:30px; }
+        .logo h1 { color:#667eea; font-size:26px; }
+        .logo p { color:#999; font-size:14px; margin-top:4px; }
+        h2 { font-size:20px; color:#333; margin-bottom:8px; }
+        .subtitle { color:#666; font-size:14px; margin-bottom:28px; line-height:1.6; }
+        .notice { background:#fff3cd; border:1px solid #ffc107; border-radius:8px; padding:14px 16px; margin-bottom:28px; font-size:14px; color:#856404; }
+        .form-group { margin-bottom:18px; }
+        label { display:block; margin-bottom:6px; color:#333; font-weight:500; font-size:14px; }
+        input, select { width:100%; padding:11px 12px; border:1px solid #ddd; border-radius:6px; font-size:14px; transition:border-color 0.2s; }
+        input:focus, select:focus { outline:none; border-color:#667eea; box-shadow:0 0 0 3px rgba(102,126,234,0.1); }
+        .row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+        .btn { width:100%; padding:13px; background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); color:white; border:none; border-radius:6px; font-size:16px; font-weight:600; cursor:pointer; margin-top:8px; transition:transform 0.2s,box-shadow 0.2s; }
+        .btn:hover { transform:translateY(-2px); box-shadow:0 5px 20px rgba(102,126,234,0.4); }
+        .btn:disabled { opacity:0.6; cursor:not-allowed; transform:none; }
+        .error { background:#f8d7da; border:1px solid #f5c6cb; color:#721c24; padding:12px; border-radius:6px; margin-bottom:18px; font-size:14px; display:none; }
+        .logout-link { text-align:center; margin-top:20px; font-size:14px; }
+        .logout-link a { color:#999; text-decoration:none; }
+        .logout-link a:hover { color:#667eea; }
+        .section-label { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:#999; margin:20px 0 12px; border-top:1px solid #eee; padding-top:16px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="logo">
+        <h1>🚗 Yumbus VIN Decoder Pro</h1>
+        <p>Dealership Setup</p>
+    </div>
+
+    <h2>Welcome! Let's set up your dealership.</h2>
+    <p class="subtitle">Create your dealership profile to get started. You'll become the admin and can invite your team after setup.</p>
+
+    <div class="notice">
+        ℹ️ If your dealership already exists, ask your admin to assign you. You can <a href="/logout">log out</a> and wait for them to add you.
+    </div>
+
+    <div class="error" id="error"></div>
+
+    <form id="setupForm">
+        <div class="section-label">Dealership Information</div>
+
+        <div class="form-group">
+            <label>Dealership Name *</label>
+            <input type="text" id="name" placeholder="ABC Motors" required>
+        </div>
+
+        <div class="row">
+            <div class="form-group">
+                <label>License Number</label>
+                <input type="text" id="license_number" placeholder="DLR-12345">
+            </div>
+            <div class="form-group">
+                <label>DMS ID</label>
+                <input type="text" id="dms_id" placeholder="Optional">
+            </div>
+        </div>
+
+        <div class="section-label">Contact & Location</div>
+
+        <div class="form-group">
+            <label>Address</label>
+            <input type="text" id="address" placeholder="123 Main St">
+        </div>
+
+        <div class="row">
+            <div class="form-group">
+                <label>City</label>
+                <input type="text" id="city" placeholder="Los Angeles">
+            </div>
+            <div class="form-group">
+                <label>State</label>
+                <input type="text" id="state" placeholder="CA" maxlength="2">
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="form-group">
+                <label>Zip Code</label>
+                <input type="text" id="zip_code" placeholder="90210">
+            </div>
+            <div class="form-group">
+                <label>Phone</label>
+                <input type="tel" id="phone" placeholder="(310) 555-0100">
+            </div>
+        </div>
+
+        <button type="submit" class="btn" id="submitBtn">Create Dealership & Continue →</button>
+    </form>
+
+    <div class="logout-link"><a href="/logout">← Log out</a></div>
+</div>
+
+<script>
+document.getElementById('setupForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    const errDiv = document.getElementById('error');
+    errDiv.style.display = 'none';
+    btn.disabled = true;
+    btn.textContent = 'Creating dealership...';
+
+    const payload = {
+        name: document.getElementById('name').value.trim(),
+        license_number: document.getElementById('license_number').value.trim(),
+        dms_id: document.getElementById('dms_id').value.trim(),
+        address: document.getElementById('address').value.trim(),
+        city: document.getElementById('city').value.trim(),
+        state: document.getElementById('state').value.trim().toUpperCase(),
+        zip_code: document.getElementById('zip_code').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+    };
+
+    try {
+        const res = await fetch('/api/dealership/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+            window.location.href = data.redirect || '/';
+        } else {
+            errDiv.textContent = data.error || 'Failed to create dealership.';
+            errDiv.style.display = 'block';
+            btn.disabled = false;
+            btn.textContent = 'Create Dealership & Continue →';
+        }
+    } catch {
+        errDiv.textContent = 'An error occurred. Please try again.';
+        errDiv.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Create Dealership & Continue →';
+    }
+});
+</script>
+</body>
+</html>
