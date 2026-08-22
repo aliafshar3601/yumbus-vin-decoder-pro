@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deal #{{ deal.id }} - Yumbus VIN Decoder Pro</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:#f5f6fa; min-height:100vh; }
+        nav { background:white; border-bottom:1px solid #e0e0e0; padding:0 24px; display:flex; align-items:center; height:56px; gap:20px; }
+        nav a { color:#667eea; text-decoration:none; font-weight:600; font-size:15px; }
+        nav .spacer { flex:1; }
+        .main { max-width:1000px; margin:32px auto; padding:0 20px; }
+        .back-link { color:#667eea; text-decoration:none; font-size:14px; display:inline-flex; align-items:center; gap:6px; margin-bottom:20px; }
+        .back-link:hover { text-decoration:underline; }
+        .page-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:28px; }
+        .page-header h1 { font-size:24px; color:#333; }
+        .page-header p { color:#666; font-size:14px; margin-top:4px; }
+        .deal-type-badge { display:inline-block; padding:6px 16px; border-radius:20px; font-size:14px; font-weight:600; text-transform:capitalize; }
+        .dt-finance { background:#e8f0fe; color:#1a73e8; }
+        .dt-cash { background:#e6f4ea; color:#1e7e34; }
+        .dt-lease { background:#fff3e0; color:#e65100; }
+        .grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+        .card { background:white; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.08); overflow:hidden; }
+        .card-full { grid-column:1/-1; }
+        .card-header { padding:16px 22px; border-bottom:1px solid #f0f0f0; }
+        .card-header h2 { font-size:16px; color:#333; font-weight:600; }
+        .card-body { padding:20px 22px; }
+        .info-row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #f8f8f8; }
+        .info-row:last-child { border-bottom:none; }
+        .info-row .label { font-size:13px; color:#666; }
+        .info-row .value { font-size:14px; color:#333; font-weight:500; }
+        .highlight-row { background:#f8fbff; margin:0 -22px; padding:10px 22px; }
+        .big-number { font-size:28px; font-weight:700; color:#1a73e8; }
+        .gross-positive { color:#28a745; font-weight:600; }
+        .gross-negative { color:#dc3545; font-weight:600; }
+        .print-btn { padding:9px 20px; background:white; border:1px solid #ddd; border-radius:6px; font-size:14px; cursor:pointer; }
+        .print-btn:hover { background:#f5f5f5; }
+        @media print {
+            nav, .back-link, .print-btn { display:none; }
+            body { background:white; }
+            .main { margin:0; max-width:100%; }
+            .card { box-shadow:none; border:1px solid #ddd; }
+        }
+    </style>
+</head>
+<body>
+<nav>
+    <a href="/">🚗 VIN Decoder</a>
+    <a href="/history">History</a>
+    <a href="/deals">💼 Deals</a>
+    <span class="spacer"></span>
+    <a href="/logout" style="color:#999;font-size:14px;">Log out</a>
+</nav>
+
+<div class="main">
+    <a href="/deals" class="back-link">← Back to Deals</a>
+
+    <div class="page-header">
+        <div>
+            <h1>Deal #{{ deal.id }}
+                <span class="deal-type-badge dt-{{ deal.deal_type or 'finance' }}">{{ (deal.deal_type or 'finance')|capitalize }}</span>
+            </h1>
+            <p>Created {{ deal.created_at[:10] if deal.created_at else '' }}{% if deal.lender_name %} · {{ deal.lender_name }}{% endif %}</p>
+        </div>
+        <button class="print-btn" onclick="window.print()">🖨 Print Deal Sheet</button>
+    </div>
+
+    <div class="grid">
+
+        <!-- Monthly Payment Hero -->
+        <div class="card">
+            <div class="card-header"><h2>💳 Payment Summary</h2></div>
+            <div class="card-body">
+                <div style="text-align:center;padding:16px 0;">
+                    <div style="font-size:13px;color:#666;margin-bottom:8px;">Estimated Monthly Payment</div>
+                    <div class="big-number">${{ '{:,.2f}'.format((deal.estimated_monthly_payment_cents or 0)/100) }}</div>
+                    <div style="font-size:13px;color:#666;margin-top:4px;">
+                        {% if deal.loan_term_months %}{{ deal.loan_term_months }} months{% endif %}
+                        {% if deal.apr %} @ {{ deal.apr }}% APR{% endif %}
+                    </div>
+                </div>
+                <div class="info-row">
+                    <span class="label">Finance Amount</span>
+                    <span class="value">${{ '{:,.2f}'.format((deal.amount_financed_cents or 0)/100) }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Total of Payments</span>
+                    <span class="value">${{ '{:,.2f}'.format((deal.total_of_payments_cents or 0)/100) }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Total Interest</span>
+                    <span class="value">${{ '{:,.2f}'.format((deal.total_interest_paid_cents or 0)/100) }}</span>
+                </div>
+                {% if deal.lender_name %}
+                <div class="info-row">
+                    <span class="label">Lender</span>
+                    <span class="value">{{ deal.lender_name }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Gross Profit -->
+        <div class="card">
+            <div class="card-header"><h2>📊 Gross Profit</h2></div>
+            <div class="card-body">
+                <div class="info-row">
+                    <span class="label">Front-End Gross</span>
+                    <span class="value {% if (deal.front_end_gross_cents or 0) >= 0 %}gross-positive{% else %}gross-negative{% endif %}">
+                        ${{ '{:,.2f}'.format((deal.front_end_gross_cents or 0)/100) }}
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Back-End Gross</span>
+                    <span class="value {% if (deal.back_end_gross_cents or 0) >= 0 %}gross-positive{% else %}gross-negative{% endif %}">
+                        ${{ '{:,.2f}'.format((deal.back_end_gross_cents or 0)/100) }}
+                    </span>
+                </div>
+                <div class="info-row highlight-row">
+                    <span class="label" style="font-weight:700;">Total Gross</span>
+                    <span class="value {% if ((deal.front_end_gross_cents or 0)+(deal.back_end_gross_cents or 0)) >= 0 %}gross-positive{% else %}gross-negative{% endif %}" style="font-size:18px;">
+                        ${{ '{:,.2f}'.format(((deal.front_end_gross_cents or 0)+(deal.back_end_gross_cents or 0))/100) }}
+                    </span>
+                </div>
+                {% if (deal.gap_insurance_cents or 0) > 0 %}
+                <div class="info-row">
+                    <span class="label">GAP Insurance</span>
+                    <span class="value">${{ '{:,.2f}'.format((deal.gap_insurance_cents or 0)/100) }}</span>
+                </div>
+                {% endif %}
+                {% if (deal.extended_warranty_cents or 0) > 0 %}
+                <div class="info-row">
+                    <span class="label">Extended Warranty</span>
+                    <span class="value">${{ '{:,.2f}'.format((deal.extended_warranty_cents or 0)/100) }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Customer Info -->
+        <div class="card">
+            <div class="card-header"><h2>👤 Customer</h2></div>
+            <div class="card-body">
+                {% if deal.first_name or deal.last_name %}
+                <div class="info-row"><span class="label">Name</span><span class="value">{{ deal.first_name }} {{ deal.last_name }}</span></div>
+                {% endif %}
+                {% if deal.email %}<div class="info-row"><span class="label">Email</span><span class="value">{{ deal.email }}</span></div>{% endif %}
+                {% if deal.phone %}<div class="info-row"><span class="label">Phone</span><span class="value">{{ deal.phone }}</span></div>{% endif %}
+                {% if deal.mobile %}<div class="info-row"><span class="label">Mobile</span><span class="value">{{ deal.mobile }}</span></div>{% endif %}
+                {% if not deal.first_name and not deal.email %}
+                <div style="color:#999;font-size:14px;text-align:center;padding:20px 0;">No customer attached to this deal.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Vehicle -->
+        <div class="card">
+            <div class="card-header"><h2>🚗 Vehicle</h2></div>
+            <div class="card-body">
+                <div class="info-row"><span class="label">Year / Make / Model</span><span class="value">{{ deal.year_snapshot }} {{ deal.make_snapshot }} {{ deal.model_snapshot }}</span></div>
+                {% if deal.trim_snapshot %}<div class="info-row"><span class="label">Trim</span><span class="value">{{ deal.trim_snapshot }}</span></div>{% endif %}
+                {% if deal.vin_snapshot %}<div class="info-row"><span class="label">VIN</span><span class="value" style="font-family:monospace;">{{ deal.vin_snapshot }}</span></div>{% endif %}
+            </div>
+        </div>
+
+        <!-- Deal Breakdown -->
+        <div class="card card-full">
+            <div class="card-header"><h2>📋 Full Deal Breakdown</h2></div>
+            <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr;gap:0 40px;">
+                <div>
+                    <div class="info-row"><span class="label">Sale Price</span><span class="value">${{ '{:,.2f}'.format((deal.cash_price_cents or 0)/100) }}</span></div>
+                    <div class="info-row"><span class="label">Down Payment</span><span class="value">-${{ '{:,.2f}'.format((deal.cash_down_payment_cents or 0)/100) }}</span></div>
+                    <div class="info-row"><span class="label">Trade-In Credit</span><span class="value">-${{ '{:,.2f}'.format((deal.trade_in_credit_cents or 0)/100) }}</span></div>
+                    <div class="info-row"><span class="label">Payoff Balance</span><span class="value">+${{ '{:,.2f}'.format((deal.payoff_balance_cents or 0)/100) }}</span></div>
+                    <div class="info-row"><span class="label">GAP Insurance</span><span class="value">+${{ '{:,.2f}'.format((deal.gap_insurance_cents or 0)/100) }}</span></div>
+                    <div class="info-row"><span class="label">Extended Warranty</span><span class="value">+${{ '{:,.2f}'.format((deal.extended_warranty_cents or 0)/100) }}</span></div>
+                </div>
+                <div>
+                    <div class="info-row"><span class="label">Doc Fee</span><span class="value">+${{ '{:,.2f}'.format((deal.dealer_fee_cents or 0)/100) }}</span></div>
+                    <div class="info-row"><span class="label">DMV Fees</span><span class="value">+${{ '{:,.2f}'.format((deal.dmv_fees_cents or 0)/100) }}</span></div>
+                    <div class="info-row"><span class="label">Registration Fees</span><span class="value">+${{ '{:,.2f}'.format((deal.registration_fees_cents or 0)/100) }}</span></div>
+                    <div class="info-row"><span class="label">Tax Rate</span><span class="value">{{ deal.sales_tax_rate or 0 }}%</span></div>
+                    <div class="info-row"><span class="label">Sales Tax</span><span class="value">+${{ '{:,.2f}'.format((deal.sales_tax_amount_cents or 0)/100) }}</span></div>
+                    <div class="info-row highlight-row"><span class="label" style="font-weight:700;">Amount Financed</span><span class="value" style="font-weight:700;font-size:16px;">${{ '{:,.2f}'.format((deal.amount_financed_cents or 0)/100) }}</span></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+</body>
+</html>

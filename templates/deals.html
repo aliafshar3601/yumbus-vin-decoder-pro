@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quick Deals - {{ dealership.name }}</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:#f5f6fa; min-height:100vh; }
+        nav { background:white; border-bottom:1px solid #e0e0e0; padding:0 24px; display:flex; align-items:center; height:56px; gap:20px; }
+        nav a { color:#667eea; text-decoration:none; font-weight:600; font-size:15px; }
+        nav .spacer { flex:1; }
+        .main { max-width:1100px; margin:32px auto; padding:0 20px; }
+        .page-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
+        .page-header h1 { font-size:24px; color:#333; }
+        .new-deal-btn { padding:10px 22px; background:linear-gradient(135deg,#667eea,#764ba2); color:white; border:none; border-radius:8px; font-size:15px; font-weight:600; cursor:pointer; text-decoration:none; }
+        .search-bar { background:white; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.08); padding:16px 20px; margin-bottom:20px; display:flex; gap:12px; }
+        .search-bar input { flex:1; padding:9px 14px; border:1px solid #ddd; border-radius:6px; font-size:14px; }
+        .search-bar input:focus { outline:none; border-color:#667eea; }
+        .search-bar button { padding:9px 20px; background:#667eea; color:white; border:none; border-radius:6px; cursor:pointer; font-size:14px; }
+        .card { background:white; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.08); overflow:hidden; }
+        table { width:100%; border-collapse:collapse; }
+        th { text-align:left; padding:12px 20px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:#999; background:#fafafa; border-bottom:1px solid #f0f0f0; }
+        td { padding:14px 20px; border-bottom:1px solid #f8f8f8; font-size:14px; color:#333; }
+        tr:last-child td { border-bottom:none; }
+        tr:hover td { background:#fafeff; }
+        .deal-type { display:inline-block; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:600; text-transform:capitalize; }
+        .dt-finance { background:#e8f0fe; color:#1a73e8; }
+        .dt-cash { background:#e6f4ea; color:#1e7e34; }
+        .dt-lease { background:#fff3e0; color:#e65100; }
+        .amount { font-weight:600; color:#333; font-family:monospace; }
+        .customer { color:#555; }
+        .view-link { color:#667eea; text-decoration:none; font-weight:500; }
+        .view-link:hover { text-decoration:underline; }
+        .empty { padding:60px 20px; text-align:center; color:#999; }
+        .empty h3 { font-size:18px; margin-bottom:8px; }
+        .pagination { display:flex; justify-content:center; gap:8px; padding:20px; }
+        .page-btn { padding:7px 14px; border:1px solid #ddd; border-radius:6px; background:white; cursor:pointer; font-size:14px; }
+        .page-btn.active { background:#667eea; color:white; border-color:#667eea; }
+        .page-btn:disabled { opacity:0.4; cursor:not-allowed; }
+
+        /* New Deal Modal */
+        .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:100; justify-content:center; align-items:flex-start; padding:40px 20px; overflow-y:auto; }
+        .modal-overlay.open { display:flex; }
+        .modal { background:white; border-radius:12px; width:100%; max-width:680px; padding:32px; }
+        .modal h2 { font-size:20px; color:#333; margin-bottom:20px; }
+        .section-label { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:#999; margin:20px 0 12px; border-top:1px solid #eee; padding-top:16px; }
+        .section-label:first-of-type { margin-top:0; border-top:none; padding-top:0; }
+        .form-group { margin-bottom:14px; }
+        .form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+        .form-row-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+        label { display:block; margin-bottom:5px; font-size:13px; font-weight:500; color:#333; }
+        input, select { width:100%; padding:9px 12px; border:1px solid #ddd; border-radius:6px; font-size:14px; }
+        input:focus, select:focus { outline:none; border-color:#667eea; }
+        .modal-footer { display:flex; gap:12px; margin-top:24px; justify-content:flex-end; }
+        .btn-cancel { padding:10px 20px; background:#f0f0f0; color:#333; border:none; border-radius:6px; cursor:pointer; font-size:14px; }
+        .btn-save { padding:10px 24px; background:#667eea; color:white; border:none; border-radius:6px; cursor:pointer; font-size:14px; font-weight:600; }
+        .btn-save:disabled { opacity:0.5; }
+        .calc-result { background:#f0f7ff; border:1px solid #b8d4f8; border-radius:8px; padding:14px 16px; margin-top:16px; }
+        .calc-result .label { font-size:12px; color:#666; }
+        .calc-result .value { font-size:20px; font-weight:700; color:#1a73e8; }
+    </style>
+</head>
+<body>
+<nav>
+    <a href="/">🚗 VIN Decoder</a>
+    <a href="/history">History</a>
+    <a href="/deals" style="color:#333;">💼 Deals</a>
+    <a href="/admin/users">Admin</a>
+    <span class="spacer"></span>
+    <span style="color:#666;font-size:14px;">{{ dealership.name }}</span>
+    <a href="/logout" style="color:#999;font-size:14px;">Log out</a>
+</nav>
+
+<div class="main">
+    <div class="page-header">
+        <h1>💼 Quick Deals</h1>
+        <button class="new-deal-btn" onclick="openNewDeal()">+ New Deal</button>
+    </div>
+
+    <div class="search-bar">
+        <form method="GET" action="/deals" style="display:flex;gap:12px;flex:1;">
+            <input type="text" name="q" value="{{ q }}" placeholder="Search by VIN, customer name, email, or lender...">
+            <button type="submit">Search</button>
+        </form>
+    </div>
+
+    <div class="card">
+        {% if deals %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Customer</th>
+                    <th>Vehicle</th>
+                    <th>Type</th>
+                    <th>Lender</th>
+                    <th>Sale Price</th>
+                    <th>Monthly</th>
+                    <th>Front Gross</th>
+                    <th>Date</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for deal in deals %}
+                <tr>
+                    <td class="customer">
+                        {% if deal.first_name or deal.last_name %}
+                            {{ deal.first_name }} {{ deal.last_name }}<br>
+                            <span style="color:#999;font-size:12px;">{{ deal.email or '' }}</span>
+                        {% else %}
+                            <span style="color:#bbb;">No customer</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {{ deal.year_snapshot }} {{ deal.make_snapshot }} {{ deal.model_snapshot }}<br>
+                        <span style="color:#999;font-size:12px;">{{ deal.vin_snapshot or '' }}</span>
+                    </td>
+                    <td><span class="deal-type dt-{{ deal.deal_type or 'finance' }}">{{ (deal.deal_type or 'finance')|capitalize }}</span></td>
+                    <td>{{ deal.lender_name or '—' }}</td>
+                    <td class="amount">${{ '{:,.0f}'.format((deal.cash_price_cents or 0)/100) }}</td>
+                    <td class="amount">${{ '{:,.0f}'.format((deal.estimated_monthly_payment_cents or 0)/100) }}/mo</td>
+                    <td class="amount" style="color:{% if (deal.front_end_gross_cents or 0) > 0 %}#28a745{% else %}#dc3545{% endif %}">
+                        ${{ '{:,.0f}'.format((deal.front_end_gross_cents or 0)/100) }}
+                    </td>
+                    <td>{{ deal.created_at[:10] if deal.created_at else '—' }}</td>
+                    <td><a href="/deals/{{ deal.id }}" class="view-link">View →</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty">
+            <h3>No deals yet</h3>
+            <p>Click "New Deal" to create your first quick deal record.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if pagination.pages > 1 %}
+    <div class="pagination">
+        {% for p in range(1, pagination.pages+1) %}
+        <button class="page-btn {% if p == pagination.page %}active{% endif %}"
+            onclick="window.location='/deals?page={{ p }}&q={{ q }}'">{{ p }}</button>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- New Deal Modal -->
+<div class="modal-overlay" id="dealModal">
+<div class="modal">
+    <h2>💼 New Quick Deal</h2>
+
+    <div class="section-label">Customer</div>
+    <div class="form-row">
+        <div class="form-group"><label>First Name</label><input id="d_first_name" type="text" placeholder="John"></div>
+        <div class="form-group"><label>Last Name</label><input id="d_last_name" type="text" placeholder="Smith"></div>
+    </div>
+    <div class="form-row">
+        <div class="form-group"><label>Email</label><input id="d_email" type="email" placeholder="john@example.com"></div>
+        <div class="form-group"><label>Phone</label><input id="d_phone" type="tel" placeholder="(310) 555-0100"></div>
+    </div>
+
+    <div class="section-label">Vehicle</div>
+    <div class="form-row-3">
+        <div class="form-group"><label>Year</label><input id="d_year" type="number" placeholder="2024"></div>
+        <div class="form-group"><label>Make</label><input id="d_make" type="text" placeholder="Toyota"></div>
+        <div class="form-group"><label>Model</label><input id="d_model" type="text" placeholder="Camry"></div>
+    </div>
+    <div class="form-row">
+        <div class="form-group"><label>Trim</label><input id="d_trim" type="text" placeholder="XSE V6"></div>
+        <div class="form-group"><label>VIN</label><input id="d_vin" type="text" placeholder="1HGCM82633A123456" maxlength="17"></div>
+    </div>
+
+    <div class="section-label">Deal Structure</div>
+    <div class="form-row">
+        <div class="form-group">
+            <label>Deal Type</label>
+            <select id="d_deal_type" onchange="toggleFields()">
+                <option value="finance">Finance</option>
+                <option value="cash">Cash</option>
+                <option value="lease">Lease</option>
+            </select>
+        </div>
+        <div class="form-group"><label>Lender / Bank</label><input id="d_lender" type="text" placeholder="Chase Auto"></div>
+    </div>
+    <div class="form-row">
+        <div class="form-group"><label>Sale Price ($)</label><input id="d_price" type="number" step="0.01" placeholder="35000" oninput="calculate()"></div>
+        <div class="form-group"><label>Down Payment ($)</label><input id="d_down" type="number" step="0.01" placeholder="5000" oninput="calculate()"></div>
+    </div>
+    <div class="form-row">
+        <div class="form-group"><label>Trade-In Value ($)</label><input id="d_trade" type="number" step="0.01" placeholder="0" oninput="calculate()"></div>
+        <div class="form-group"><label>Payoff Balance ($)</label><input id="d_payoff" type="number" step="0.01" placeholder="0" oninput="calculate()"></div>
+    </div>
+
+    <div class="section-label">Fees & Tax</div>
+    <div class="form-row-3">
+        <div class="form-group"><label>Doc Fee ($)</label><input id="d_dealer_fee" type="number" step="0.01" placeholder="85" oninput="calculate()"></div>
+        <div class="form-group"><label>DMV Fees ($)</label><input id="d_dmv" type="number" step="0.01" placeholder="350" oninput="calculate()"></div>
+        <div class="form-group"><label>Reg Fees ($)</label><input id="d_reg" type="number" step="0.01" placeholder="200" oninput="calculate()"></div>
+    </div>
+    <div class="form-row">
+        <div class="form-group"><label>Tax Rate (%)</label><input id="d_tax_rate" type="number" step="0.01" placeholder="9.5" oninput="calculate()"></div>
+        <div class="form-group"><label>Tax Amount ($)</label><input id="d_tax_amount" type="number" step="0.01" placeholder="Auto-calculated" oninput="calculate()"></div>
+    </div>
+
+    <div class="section-label" id="finance_section">Financing</div>
+    <div class="form-row-3" id="finance_fields">
+        <div class="form-group"><label>APR (%)</label><input id="d_apr" type="number" step="0.01" placeholder="6.9" oninput="calculate()"></div>
+        <div class="form-group"><label>Term (months)</label><input id="d_term" type="number" placeholder="72" oninput="calculate()"></div>
+        <div class="form-group"><label>Monthly Payment ($)</label><input id="d_monthly" type="number" step="0.01" placeholder="Auto-calculated" readonly style="background:#f9f9f9;"></div>
+    </div>
+
+    <div class="section-label">F&I Products</div>
+    <div class="form-row">
+        <div class="form-group"><label>GAP Insurance ($)</label><input id="d_gap" type="number" step="0.01" placeholder="0" oninput="calculate()"></div>
+        <div class="form-group"><label>Extended Warranty ($)</label><input id="d_warranty" type="number" step="0.01" placeholder="0" oninput="calculate()"></div>
+    </div>
+
+    <div class="section-label">Gross</div>
+    <div class="form-row">
+        <div class="form-group"><label>Front-End Gross ($)</label><input id="d_front_gross" type="number" step="0.01" placeholder="0" oninput="calculate()"></div>
+        <div class="form-group"><label>Back-End Gross ($)</label><input id="d_back_gross" type="number" step="0.01" placeholder="0" oninput="calculate()"></div>
+    </div>
+
+    <div class="calc-result" id="calcResult" style="display:none;">
+        <div class="label">Estimated Monthly Payment</div>
+        <div class="value" id="calcMonthly">—</div>
+        <div style="font-size:13px;color:#555;margin-top:6px;">
+            Finance Amount: <strong id="calcFinance">—</strong> &nbsp;|&nbsp;
+            Total of Payments: <strong id="calcTotal">—</strong> &nbsp;|&nbsp;
+            Total Interest: <strong id="calcInterest">—</strong>
+        </div>
+    </div>
+
+    <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeDeal()">Cancel</button>
+        <button class="btn-save" id="saveDealBtn" onclick="saveDeal()">Save Deal</button>
+    </div>
+</div>
+</div>
+
+<script>
+function openNewDeal() { document.getElementById('dealModal').classList.add('open'); }
+function closeDeal() { document.getElementById('dealModal').classList.remove('open'); }
+
+function toggleFields() {
+    const type = document.getElementById('d_deal_type').value;
+    const show = type !== 'cash';
+    document.getElementById('finance_section').style.display = show ? '' : 'none';
+    document.getElementById('finance_fields').style.display = show ? '' : 'none';
+}
+
+function v(id) { return parseFloat(document.getElementById(id).value) || 0; }
+
+function calculate() {
+    const price = v('d_price');
+    const down = v('d_down');
+    const trade = v('d_trade');
+    const payoff = v('d_payoff');
+    const dealerFee = v('d_dealer_fee');
+    const dmv = v('d_dmv');
+    const reg = v('d_reg');
+    const taxRate = v('d_tax_rate');
+    const gap = v('d_gap');
+    const warranty = v('d_warranty');
+    const apr = v('d_apr');
+    const term = v('d_term');
+
+    // Tax
+    const taxable = price + gap + warranty;
+    const tax = taxRate > 0 ? (taxable * taxRate / 100) : v('d_tax_amount');
+    if (taxRate > 0) document.getElementById('d_tax_amount').value = tax.toFixed(2);
+
+    // Finance amount
+    const finance = price + tax + dealerFee + dmv + reg + gap + warranty - down - trade + payoff;
+
+    let monthly = 0, totalPayments = 0, totalInterest = 0;
+    if (apr > 0 && term > 0 && finance > 0) {
+        const r = (apr / 100) / 12;
+        monthly = finance * r / (1 - Math.pow(1 + r, -term));
+        totalPayments = monthly * term;
+        totalInterest = totalPayments - finance;
+        document.getElementById('d_monthly').value = monthly.toFixed(2);
+    }
+
+    const result = document.getElementById('calcResult');
+    if (finance > 0) {
+        result.style.display = 'block';
+        document.getElementById('calcMonthly').textContent = monthly > 0 ? `$${monthly.toFixed(2)}/mo` : '—';
+        document.getElementById('calcFinance').textContent = `$${finance.toLocaleString('en-US',{minimumFractionDigits:2})}`;
+        document.getElementById('calcTotal').textContent = totalPayments > 0 ? `$${totalPayments.toLocaleString('en-US',{minimumFractionDigits:2})}` : '—';
+        document.getElementById('calcInterest').textContent = totalInterest > 0 ? `$${totalInterest.toLocaleString('en-US',{minimumFractionDigits:2})}` : '—';
+    }
+}
+
+async function saveDeal() {
+    const btn = document.getElementById('saveDealBtn');
+    btn.disabled = true; btn.textContent = 'Saving...';
+
+    const price = v('d_price');
+    const down = v('d_down');
+    const trade = v('d_trade');
+    const payoff = v('d_payoff');
+    const dealerFee = v('d_dealer_fee');
+    const dmv = v('d_dmv');
+    const reg = v('d_reg');
+    const taxRate = v('d_tax_rate');
+    const taxAmount = v('d_tax_amount');
+    const gap = v('d_gap');
+    const warranty = v('d_warranty');
+    const apr = v('d_apr');
+    const term = v('d_term');
+    const monthly = v('d_monthly');
+
+    const finance = price + taxAmount + dealerFee + dmv + reg + gap + warranty - down - trade + payoff;
+    let totalPayments = 0, totalInterest = 0;
+    if (apr > 0 && term > 0) { totalPayments = monthly * term; totalInterest = totalPayments - finance; }
+
+    const payload = {
+        customer_first_name: document.getElementById('d_first_name').value.trim(),
+        customer_last_name: document.getElementById('d_last_name').value.trim(),
+        customer_email: document.getElementById('d_email').value.trim(),
+        customer_phone: document.getElementById('d_phone').value.trim(),
+        year: document.getElementById('d_year').value,
+        make: document.getElementById('d_make').value.trim(),
+        model: document.getElementById('d_model').value.trim(),
+        trim: document.getElementById('d_trim').value.trim(),
+        vin: document.getElementById('d_vin').value.trim().toUpperCase(),
+        deal_type: document.getElementById('d_deal_type').value,
+        lender_name: document.getElementById('d_lender').value.trim(),
+        cash_price: price, down_payment: down, trade_in_value: trade,
+        payoff_balance: payoff, dealer_fee: dealerFee, dmv_fees: dmv,
+        registration_fees: reg, tax_rate: taxRate, tax_amount: taxAmount,
+        include_tax: taxRate > 0 ? 1 : 0,
+        gap_insurance: gap, extended_warranty: warranty,
+        finance_amount: finance, apr, term_months: term,
+        monthly_payment: monthly, total_of_payments: totalPayments,
+        total_interest: totalInterest,
+        front_end_gross: v('d_front_gross'), back_end_gross: v('d_back_gross'),
+    };
+
+    try {
+        const res = await fetch('/api/deals', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+            window.location.href = `/deals/${data.deal_id}`;
+        } else {
+            alert(data.error || 'Failed to save deal.');
+            btn.disabled=false; btn.textContent='Save Deal';
+        }
+    } catch {
+        alert('An error occurred.'); btn.disabled=false; btn.textContent='Save Deal';
+    }
+}
+
+toggleFields();
+</script>
+</body>
+</html>

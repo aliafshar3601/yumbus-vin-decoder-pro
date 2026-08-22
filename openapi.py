@@ -5,6 +5,7 @@ def build_openapi():
       "/api/v1/vehicles/{vehicle_id}":{"get":"Vehicle intelligence"},"/api/v1/vins/{vin}":{"get":"Vehicle intelligence by VIN"},
       "/api/v1/vehicles/{vehicle_id}/refresh":{"post":"Refresh enrichment data"},"/api/v1/jobs/{job_id}":{"get":"Refresh job"},
       "/api/v1/jobs/process":{"post":"Process queued jobs"},"/api/v1/integrations/ims-next/enrich":{"post":"IMS Next enrichment boundary"},
+      "/api/v1/quick-deals":{"get":"List saved Quick Deals","post":"Save a Quick Deal"},"/api/v1/quick-deals/{deal_id}":{"get":"Get a saved Quick Deal"},"/api/v1/quick-deals/{deal_id}/customer":{"post":"Save or update a Quick Deal customer"},
       "/api/v1/openapi.json":{"get":"OpenAPI document"}}
     for path,ops in methods.items():
         paths[path]={method:{"summary":summary,"responses":{"200":{"description":"Success"},"400":{"description":"Error"}}} for method,summary in ops.items()}
